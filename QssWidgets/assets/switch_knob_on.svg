@@ -1,0 +1,4 @@
+<!-- 46x26 透明画布：未选中圆点在左(cx=13)，选中在右(cx=33)，半径 10 -->
+<svg xmlns="http://www.w3.org/2000/svg" width="46" height="26" viewBox="0 0 46 26">
+  <circle cx="33" cy="13" r="10" fill="#ffffff" stroke="#000000" stroke-opacity="0.08" stroke-width="1"/>
+</svg>

@@ -1,0 +1,6 @@
+<RCC>
+    <qresource prefix="/QUControl/qsswitch">
+        <file alias="switch_knob_on.svg">assets/switch_knob_on.svg</file>
+        <file alias="switch_knob_off.svg">assets/switch_knob_off.svg</file>
+    </qresource>
+</RCC>
