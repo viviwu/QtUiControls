@@ -1,0 +1,179 @@
+{
+  "name": "contacts",
+  "title": "通讯录",
+  "windowTitle": "通讯录 · Address Book",
+  "subtitle": "配置驱动 · 表格列表 + 弹窗表单 · SQLite / JSON / CSV 持久化",
+  "recordLabel": "联系人",
+  "displayField": "name",
+  "searchPlaceholder": "搜索姓名、电话、邮箱、公司…",
+  "searchFields": [
+    "name",
+    "gender",
+    "phone",
+    "email",
+    "company",
+    "title",
+    "notes"
+  ],
+  "storage": {
+    "backend": "sqlite",
+    "file": "addressbook.db",
+    "seedFile": "addressbook.seed.json"
+  },
+  "fields": [
+    {
+      "key": "id",
+      "name": "编号",
+      "type": "int",
+      "default": 0,
+      "editable": false,
+      "autoFill": "primaryKey",
+      "inTable": true,
+      "width": 44,
+      "min": 0,
+      "max": 999999999,
+      "placeholder": "保存后自动生成"
+    },
+    {
+      "key": "name",
+      "name": "姓名",
+      "type": "string",
+      "default": "",
+      "required": true,
+      "inTable": true,
+      "width": 76,
+      "placeholder": "请输入姓名"
+    },
+    {
+      "key": "gender",
+      "name": "性别",
+      "type": "enum",
+      "default": "",
+      "required": true,
+      "inTable": true,
+      "width": 68,
+      "placeholder": "请选择性别",
+      "options": [
+        "男",
+        "女",
+        "其他"
+      ],
+      "tableStyle": "badge"
+    },
+    {
+      "key": "phone",
+      "name": "电话",
+      "type": "string",
+      "default": "",
+      "required": true,
+      "inTable": true,
+      "width": 120,
+      "placeholder": "请输入手机号或座机",
+      "pattern": "^[0-9+\\-\\s()]{5,20}$",
+      "patternHint": "请输入 5–20 位有效电话号码（数字、空格、+、-、括号）"
+    },
+    {
+      "key": "email",
+      "name": "邮箱",
+      "type": "string",
+      "default": "",
+      "inTable": false,
+      "placeholder": "name@example.com",
+      "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$",
+      "patternHint": "邮箱格式不正确，例如 name@example.com"
+    },
+    {
+      "key": "company",
+      "name": "公司",
+      "type": "string",
+      "default": "",
+      "inTable": true,
+      "width": 134,
+      "placeholder": "所在公司 / 组织"
+    },
+    {
+      "key": "title",
+      "name": "职位",
+      "type": "string",
+      "default": "",
+      "inTable": true,
+      "width": 122,
+      "placeholder": "职位，如 产品经理"
+    },
+    {
+      "key": "importance",
+      "name": "重要程度",
+      "type": "int",
+      "default": 3,
+      "inTable": true,
+      "width": 78,
+      "min": 1,
+      "max": 5,
+      "suffix": " 级"
+    },
+    {
+      "key": "rating",
+      "name": "综合评分",
+      "type": "double",
+      "default": 0.0,
+      "inTable": true,
+      "width": 102,
+      "min": 0.0,
+      "max": 5.0,
+      "step": 0.1,
+      "decimals": 1,
+      "suffix": " 分",
+      "tableStyle": "stars"
+    },
+    {
+      "key": "favorite",
+      "name": "常用联系人",
+      "type": "bool",
+      "default": false,
+      "inTable": true,
+      "width": 72,
+      "placeholder": "标记为常用联系人",
+      "tableStyle": "badge",
+      "trueText": "常用",
+      "falseText": "普通"
+    },
+    {
+      "key": "birthday",
+      "name": "生日",
+      "type": "date",
+      "default": "",
+      "inTable": false,
+      "placeholder": "未填写"
+    },
+    {
+      "key": "notes",
+      "name": "备注",
+      "type": "string",
+      "default": "",
+      "inTable": false,
+      "multiline": true,
+      "placeholder": "补充说明、沟通偏好等"
+    },
+    {
+      "key": "createdAt",
+      "name": "创建时间",
+      "type": "datetime",
+      "default": "",
+      "editable": false,
+      "autoFill": "createdAt",
+      "inTable": false,
+      "placeholder": "保存后自动生成"
+    },
+    {
+      "key": "updatedAt",
+      "name": "更新时间",
+      "type": "datetime",
+      "default": "",
+      "editable": false,
+      "autoFill": "updatedAt",
+      "inTable": true,
+      "width": 134,
+      "placeholder": "保存后自动生成"
+    }
+  ]
+}
