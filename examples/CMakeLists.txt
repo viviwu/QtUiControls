@@ -5,5 +5,11 @@ target_link_libraries(CheckBoxWrapDemo PRIVATE Qt6::Widgets)
 add_executable(SwitchDemo switchdemo.cpp)
 target_link_libraries(SwitchDemo PRIVATE QUControl)
 
+add_executable(SwitchButtonDemo SwitchButtonDemo.cpp)
+target_link_libraries(SwitchButtonDemo PRIVATE QUControl)
+
 add_executable(SegmentControlDemo segmentcontroldemo.cpp)
 target_link_libraries(SegmentControlDemo PRIVATE QUControl)
+
+add_executable(DialogDemo dialogdemo.cpp)
+target_link_libraries(DialogDemo PRIVATE QUControl)

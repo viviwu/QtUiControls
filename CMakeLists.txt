@@ -40,8 +40,17 @@ find_package(Qt6 REQUIRED COMPONENTS Widgets)
 add_library(QUControl STATIC
     QUControl/qu_switch.h
     QUControl/qu_switch.cpp
+    QUControl/qu_switch_button.h
+    QUControl/qu_switch_button.cpp
     QUControl/qu_segment_control.h
     QUControl/qu_segment_control.cpp
+    QUControl/qu_dialog.h
+    QUControl/qu_dialog.cpp
+    QUControl/qu_notice_dialog.h
+    QUControl/qu_notice_dialog.cpp
+    QUControl/qu_input_dialog.h
+    QUControl/qu_input_dialog.cpp
+    QUControl/qu_control.qrc
     QssWidgets/qsswitch.h
     QssWidgets/qsswitch.cpp
     QssWidgets/qsswitch.qrc

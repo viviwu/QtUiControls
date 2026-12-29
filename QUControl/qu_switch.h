@@ -13,7 +13,9 @@
 
 #include <QAbstractButton>
 #include <QColor>
+#include <QRectF>
 
+class QPainter;
 class QPropertyAnimation;
 
 class QUSwitch : public QAbstractButton
@@ -36,6 +38,11 @@ public:
 
 protected:
     void paintEvent(QPaintEvent *event) override;
+
+    // 在指定矩形内绘制「轨道 + 滑块」，供 QUSwitchButton 等派生类复用
+    void paintSwitch(QPainter &painter, const QRectF &rect) const;
+    // 直接置位选中状态并让滑块瞬间到位（不播放动画、不发 toggled），供构造期初始化使用
+    void setCheckedImmediately(bool checked);
 
 private:
     void init(bool checked);
