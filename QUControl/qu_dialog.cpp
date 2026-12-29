@@ -1,3 +1,9 @@
+/**
+* @file
+* @brief 无边框弹窗基类 QUDialog 实现：圆角白卡、自绘标题栏、等距均分按钮、居中定位与标题栏拖动
+* @author wuxw
+*/
+
 #include "qu_dialog.h"
 
 #include <QAbstractButton>

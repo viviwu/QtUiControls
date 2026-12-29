@@ -1,3 +1,9 @@
+/**
+* @file
+* @brief QUSegmentControl 分段控件示例程序，支持离屏截图与程序化自测
+* @author wuxw
+*/
+
 // QUSegmentControl 分段控件 Demo
 // 构建：cmake --build build --target SegmentControlDemo
 // 截图：QT_QPA_PLATFORM=offscreen ./build/examples/SegmentControlDemo --shot /tmp/segment.png

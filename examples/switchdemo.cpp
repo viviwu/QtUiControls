@@ -1,3 +1,9 @@
+/**
+* @file
+* @brief QUSwitch 与 QSSwitch 两种开关的对比示例程序，支持离屏截图与程序化自测
+* @author wuxw
+*/
+
 // Switch 开关 Demo：QUControl 里两种 iOS 风格开关的用法
 //   方案一：QUSwitch（自定义 QAbstractButton，paintEvent 自绘轨道 + 滑块，带滑动动画）
 //   方案二：QSSwitch（QSS 定制 QCheckBox：::indicator 画轨道，image 放 SVG 滑块，无动画）

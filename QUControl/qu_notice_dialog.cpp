@@ -1,3 +1,9 @@
+/**
+* @file
+* @brief 通知弹窗 QUNoticeDialog 实现：Alert 单按钮 / Confirm 双按钮，支持自动换行、左对齐与 HTML 富文本
+* @author wuxw
+*/
+
 #include "qu_notice_dialog.h"
 
 #include <QAbstractButton>

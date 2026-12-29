@@ -1,3 +1,9 @@
+/**
+* @file
+* @brief QCheckBox 多行文本行为调研示例（Qt Widgets 原生行为，不依赖 QUControl 库）
+* @author wuxw
+*/
+
 // QCheckBox 多行文本 Demo（Qt Widgets 原生行为调研，不依赖 QUControl 库）
 // 演示：\n 固定换行、长文本被裁剪、以及「空 QCheckBox + 自动换行 QLabel」的替代方案
 // 构建：cmake --build build --target CheckBoxWrapDemo

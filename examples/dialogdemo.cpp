@@ -1,3 +1,9 @@
+/**
+* @file
+* @brief QUControl 弹窗系列（QUNoticeDialog / QUInputDialog）示例程序，支持离屏截图与程序化自测
+* @author wuxw
+*/
+
 // QUControl 弹窗组件 Demo：QUNoticeDialog / QUInputDialog
 // 构建：cmake --build build --target DialogDemo
 // 运行：./build/DialogDemo

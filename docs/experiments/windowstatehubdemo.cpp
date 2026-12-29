@@ -1,3 +1,9 @@
+/**
+* @file
+* @brief 调研程序：验证子控件不持有主窗口指针时如何感知窗口最大化事件
+* @author wuxw
+*/
+
 // 验证：子控件拿不到 main window 指针时，如何感知窗口最大化事件
 // 方案：子控件在构造时给 qApp 安装事件过滤器（不依赖 window()），
 //       收到 QEvent::WindowStateChange 后用 w->isAncestorOf(this) 判断是否属于自己的顶层窗口。

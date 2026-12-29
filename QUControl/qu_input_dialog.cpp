@@ -1,3 +1,9 @@
+/**
+* @file
+* @brief 输入弹窗 QUInputDialog 实现：普通输入 / 登录密码 / 确认密码，含校验、错误提示与明文切换小眼睛
+* @author wuxw
+*/
+
 #include "qu_input_dialog.h"
 
 #include <QAbstractButton>

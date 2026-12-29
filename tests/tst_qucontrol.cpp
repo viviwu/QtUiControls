@@ -1,3 +1,9 @@
+/**
+* @file
+* @brief QtUiControls 单元测试（Qt Test）：开关、带标题开关、分段控件与弹窗系列
+* @author wuxw
+*/
+
 // QtUiControls 单元测试（Qt Test）
 // 运行：ctest --test-dir build --output-on-failure
 //      或 QT_QPA_PLATFORM=offscreen ./build/tests/tst_qucontrol

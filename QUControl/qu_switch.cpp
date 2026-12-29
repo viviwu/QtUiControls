@@ -1,3 +1,9 @@
+/**
+* @file
+* @brief iOS 风格开关 QUSwitch 实现：自绘轨道与滑块，160ms 滑动动画，支持禁用态与颜色定制
+* @author wuxw
+*/
+
 #include "qu_switch.h"
 
 #include <QPainter>

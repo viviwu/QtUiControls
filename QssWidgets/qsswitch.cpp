@@ -1,3 +1,9 @@
+/**
+* @file
+* @brief QSS 版开关 QSSwitch 实现：基于 QCheckBox 的样式表与 SVG 滑块，无动画
+* @author wuxw
+*/
+
 #include "qsswitch.h"
 
 namespace {

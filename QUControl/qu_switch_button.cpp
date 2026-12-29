@@ -1,3 +1,9 @@
+/**
+* @file
+* @brief 带标题文字的开关 QUSwitchButton 实现：复用 QUSwitch 绘制开关，自绘标题并支持左右排版
+* @author wuxw
+*/
+
 #include "qu_switch_button.h"
 
 #include <QFontMetrics>

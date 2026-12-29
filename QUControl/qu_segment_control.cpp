@@ -1,3 +1,9 @@
+/**
+* @file
+* @brief iOS 风格分段控件 QUSegmentControl 实现：自绘分段、滑块动画、键盘与鼠标交互
+* @author wuxw
+*/
+
 #include "qu_segment_control.h"
 
 #include <QFocusEvent>

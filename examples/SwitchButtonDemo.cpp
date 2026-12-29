@@ -1,3 +1,9 @@
+/**
+* @file
+* @brief QUSwitchButton 带标题开关的示例程序，支持离屏截图与程序化自测
+* @author wuxw
+*/
+
 // SwitchButton Demo：QUSwitchButton（带标题文字的开关）的用法
 //   继承自 QUSwitch，在「轨道 + 滑块」旁直接绘制标题文字，整块区域可点击切换
 // 构建：cmake --build build --target SwitchButtonDemo

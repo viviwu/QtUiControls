@@ -1,3 +1,9 @@
+/**
+* @file
+* @brief 调研程序：验证顶层窗口最大化 / 还原时各层子控件如何感知窗口状态变化
+* @author wuxw
+*/
+
 // 验证：顶层窗口「最大化 / 还原」状态变化时，各个 widget 如何感知
 // 结论（运行后看日志即可确认）：
 //   1) QEvent::WindowStateChange 只发给顶层窗口，子控件、孙子控件的 changeEvent 收不到；
