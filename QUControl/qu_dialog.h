@@ -1,3 +1,9 @@
+/**
+* @file
+* @brief 无边框弹窗基类 QUDialog：圆角白卡、自绘标题栏、等距均分按钮、居中定位与拖动
+* @author wuxw
+*/
+
 // QUControl / QUDialog —— 无边框弹窗基类（QUNoticeDialog / QUInputDialog 的公共外壳）
 //
 // 外观：纯无边框——窗口尺寸 == 圆角白色卡片尺寸（14px 圆角 + 1px 细边框），

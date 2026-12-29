@@ -1,3 +1,9 @@
+/**
+* @file
+* @brief 输入弹窗 QUInputDialog：普通输入 / 登录密码 / 确认密码，含校验与明文切换小眼睛
+* @author wuxw
+*/
+
 // QUControl / QUInputDialog —— 输入类弹窗（普通输入 / 登录密码 / 确认密码二次确认）
 //
 // 用法：

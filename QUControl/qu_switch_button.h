@@ -1,3 +1,9 @@
+/**
+* @file
+* @brief 带标题文字的开关 QUSwitchButton：复用 QUSwitch 开关并自绘标题，支持左右排版
+* @author wuxw
+*/
+
 // QUControl / QUSwitchButton —— 带标题文字的开关（QUSwitch 的派生类）
 //
 // 在 QUSwitch 的「轨道 + 滑块」旁直接绘制标题文字，整块区域都可点击切换，

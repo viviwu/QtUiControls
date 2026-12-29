@@ -1,3 +1,9 @@
+/**
+* @file
+* @brief QSS 版开关 QSSwitch：基于 QCheckBox 的样式表与 SVG 滑块，无动画
+* @author wuxw
+*/
+
 // QUControl / QSSwitch —— 用 QSS 样式表实现的 iOS 风格开关（QUSwitch 的样式表版本）
 //
 // 原理：继承 QCheckBox，把 ::indicator 当作轨道（圆角背景色），再用 image 叠加 SVG 滑块。

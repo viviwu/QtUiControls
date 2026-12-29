@@ -1,3 +1,9 @@
+/**
+* @file
+* @brief iOS 风格开关 QUSwitch：自绘轨道与滑块，160ms 滑动动画，支持禁用态与颜色定制
+* @author wuxw
+*/
+
 // QUControl / QUSwitch —— iOS 风格开关（类似 UISwitch）
 //
 // 用法：

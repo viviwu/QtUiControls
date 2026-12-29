@@ -1,3 +1,9 @@
+/**
+* @file
+* @brief iOS 风格分段控件 QUSegmentControl：自绘分段、滑块动画、键盘与鼠标交互
+* @author wuxw
+*/
+
 // QUControl / QUSegmentControl —— iOS 风格分段控件（类似 UISegmentedControl）
 //
 // 用法：
