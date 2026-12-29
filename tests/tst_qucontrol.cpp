@@ -17,6 +17,7 @@
 #include <QMouseEvent>
 #include <QScreen>
 #include <QSignalSpy>
+#include <QStyle>
 #include <QTextDocument>
 #include <QtMath>
 
@@ -589,8 +590,13 @@ void TestQtUiControls::dialogDefaults()
     QVERIFY(dlg.windowFlags().testFlag(Qt::FramelessWindowHint));
     QVERIFY(dlg.testAttribute(Qt::WA_TranslucentBackground));
     QCOMPARE(dlg.titleAlignment(), Qt::AlignHCenter);
-    QVERIFY(!dlg.icon().isNull());
+    QVERIFY(dlg.icon().isNull());   // 默认不预置标题图标（无任何内置资源）
     QVERIFY(dlg.isIconVisible());
+    dlg.setIcon(dlg.style()->standardIcon(QStyle::SP_MessageBoxInformation));
+    QVERIFY(!dlg.icon().isNull());
+    QVERIFY(!dlg.windowIcon().isNull());
+    dlg.setIcon(QIcon());
+    QVERIFY(dlg.icon().isNull());
     QVERIFY(!dlg.isCloseButtonEnabled());
     QVERIFY(!dlg.closeButton()->isEnabled());
 

@@ -2,7 +2,7 @@
 //
 // 外观：纯无边框——窗口尺寸 == 圆角白色卡片尺寸（14px 圆角 + 1px 细边框），
 //       没有投影、没有透明外边距，只有四个圆角外侧的极小区域是透明的；
-//       自绘标题栏（默认图标、标题可居中 / 左对齐、右上角关闭按钮）。
+//       自绘标题栏（默认无图标、标题可居中 / 左对齐、右上角关闭按钮）。
 // 行为：
 //   - 无边框（Qt::FramelessWindowHint + 透明背景），按住标题栏可拖动窗口；
 //   - 右上角关闭按钮默认禁用，此时 Esc 也不会关闭弹窗（强制用户点击底部按钮）；
@@ -49,11 +49,13 @@ public:
     void setTitle(const QString &title);
     QString title() const;
 
-    // Qt::AlignHCenter（默认，相对整个窗口居中）或 Qt::AlignLeft（紧挨图标）
+    // Qt::AlignHCenter（默认，相对整个窗口居中）或 Qt::AlignLeft（左对齐，有图标时紧挨图标）
     void setTitleAlignment(Qt::Alignment alignment);
     Qt::Alignment titleAlignment() const;
 
-    // 标题栏图标：默认为内置图标 :/QUControl/qu_dialog_icon.svg
+    // 标题栏图标：默认无图标（不预置任何资源）。由使用方主动设置，例如
+    //   setIcon(style()->standardIcon(QStyle::SP_MessageBoxInformation));
+    // 设置后会同时写入 windowIcon()；传空 QIcon 可恢复无图标。
     void setIcon(const QIcon &icon);
     QIcon icon() const;
     void setIconVisible(bool visible);

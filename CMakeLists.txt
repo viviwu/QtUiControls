@@ -50,7 +50,6 @@ add_library(QUControl STATIC
     QUControl/qu_notice_dialog.cpp
     QUControl/qu_input_dialog.h
     QUControl/qu_input_dialog.cpp
-    QUControl/qu_control.qrc
     QssWidgets/qsswitch.h
     QssWidgets/qsswitch.cpp
     QssWidgets/qsswitch.qrc

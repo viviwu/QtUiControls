@@ -4,10 +4,14 @@
 #include <QAction>
 #include <QHBoxLayout>
 #include <QFontMetrics>
+#include <QIcon>
 #include <QLabel>
 #include <QLineEdit>
 #include <QList>
+#include <QPainter>
+#include <QPainterPath>
 #include <QPair>
+#include <QPixmap>
 #include <QStyle>
 #include <QVBoxLayout>
 
@@ -16,6 +20,38 @@ namespace {
 constexpr int kContentWidth = QUDialog::kContentWidth;   // 352 = 卡片宽 400 - 左右各 24
 constexpr int kPasswordFieldWidth = 260;                 // 密码框紧凑宽度（两侧各多留 46 空白）
 constexpr int kFieldHeight = 36;
+
+// 纯代码绘制的小眼睛图标（20×20 逻辑像素），不依赖任何外部资源文件。
+// crossed=false：睁眼（点击显示密码）；crossed=true：带斜线（点击隐藏密码）。
+QIcon makeEyeIcon(bool crossed)
+{
+    QIcon icon;
+    for (int dpr : {1, 2, 3}) {
+        QPixmap pm(20 * dpr, 20 * dpr);
+        pm.fill(Qt::transparent);
+        QPainter p(&pm);
+        p.setRenderHint(QPainter::Antialiasing, true);
+        p.scale(dpr, dpr);
+        p.setPen(QPen(QColor("#8E8E93"), 1.5, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+        p.setBrush(Qt::NoBrush);
+
+        QPainterPath eye;
+        eye.moveTo(2.2, 10.0);
+        eye.cubicTo(4.4, 6.5, 7.1, 4.7, 10.0, 4.7);
+        eye.cubicTo(12.9, 4.7, 15.6, 6.5, 17.8, 10.0);
+        eye.cubicTo(15.6, 13.5, 12.9, 15.3, 10.0, 15.3);
+        eye.cubicTo(7.1, 15.3, 4.4, 13.5, 2.2, 10.0);
+        eye.closeSubpath();
+        p.drawPath(eye);
+        p.drawEllipse(QPointF(10.0, 10.0), 2.6, 2.6);
+        if (crossed)
+            p.drawLine(QPointF(3.6, 3.6), QPointF(16.4, 16.4));
+        p.end();
+        pm.setDevicePixelRatio(dpr);
+        icon.addPixmap(pm);
+    }
+    return icon;
+}
 
 QString editStyleSheet()
 {
@@ -216,14 +252,18 @@ void QUInputDialog::updatePlaceholders()
 
 void QUInputDialog::updateEyeIcons()
 {
-    const auto update = [](QLineEdit *edit, QAction *action) {
+    // QLineEdit::setEchoMode(Password) 只负责把输入显示成圆点；
+    // 小眼睛是额外的“显示 / 隐藏明文”开关，图标由代码自绘，无需资源文件。
+    const QIcon eyeVisible = makeEyeIcon(false);   // 当前密文 → 睁眼（点击显示密码）
+    const QIcon eyeHidden = makeEyeIcon(true);     // 当前明文 → 带斜线（点击隐藏密码）
+    const auto update = [](QLineEdit *edit, QAction *action,
+                           const QIcon &visibleIcon, const QIcon &hiddenIcon) {
         const bool hidden = (edit->echoMode() == QLineEdit::Password);
-        action->setIcon(QIcon(hidden ? QStringLiteral(":/QUControl/qu_eye_on.svg")
-                                     : QStringLiteral(":/QUControl/qu_eye_off.svg")));
+        action->setIcon(hidden ? visibleIcon : hiddenIcon);
         action->setToolTip(hidden ? QStringLiteral("显示密码") : QStringLiteral("隐藏密码"));
     };
-    update(m_edit, m_eyeAction);
-    update(m_confirmEdit, m_confirmEyeAction);
+    update(m_edit, m_eyeAction, eyeVisible, eyeHidden);
+    update(m_confirmEdit, m_confirmEyeAction, eyeVisible, eyeHidden);
 }
 
 void QUInputDialog::togglePassword(QLineEdit *edit)

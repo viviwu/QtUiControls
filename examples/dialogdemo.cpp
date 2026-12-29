@@ -2,9 +2,9 @@
 // 构建：cmake --build build --target DialogDemo
 // 运行：./build/DialogDemo
 // 截图：./build/DialogDemo --dialog <name> --shot <path>
-//        name: alert | alert-closable | alert-left | alert-long | alert-multiline-left |
-//              alert-rich | confirm | input | password | password-closable |
-//              password-error | confirm-password
+//        name: alert | alert-closable | alert-left | alert-icon | alert-long |
+//              alert-multiline-left | alert-rich | confirm | input | password |
+//              password-closable | password-error | confirm-password
 // 自测：./build/DialogDemo --autotest
 
 #include <QAbstractButton>
@@ -24,6 +24,7 @@
 #include <QPixmap>
 #include <QPushButton>
 #include <QScreen>
+#include <QStyle>
 #include <QTextDocument>
 #include <QTimer>
 #include <QVBoxLayout>
@@ -61,6 +62,16 @@ QUNoticeDialog *makeConfirm(QWidget *parent, bool closable = false)
     dlg->setCancelText(QStringLiteral("取消"));
     dlg->setAcceptText(QStringLiteral("删除"));
     dlg->setCloseButtonEnabled(closable);
+    return dlg;
+}
+
+// 带标题图标的 Alert：演示 setIcon() 入口（图标由使用方提供，组件本身不预置资源）
+QUNoticeDialog *makeIconAlert(QWidget *parent)
+{
+    auto *dlg = makeAlert(parent);
+    dlg->setTitle(QStringLiteral("提示"));
+    dlg->setContent(QStringLiteral("标题栏图标由使用方通过 setIcon() 设置，组件默认不带图标。"));
+    dlg->setIcon(dlg->style()->standardIcon(QStyle::SP_MessageBoxInformation));
     return dlg;
 }
 
@@ -161,6 +172,8 @@ QDialog *createDialogByName(const QString &name, QWidget *parent)
         return makeAlert(parent, true);
     if (name == QLatin1String("alert-left"))
         return makeAlert(parent, false, true);
+    if (name == QLatin1String("alert-icon"))
+        return makeIconAlert(parent);
     if (name == QLatin1String("confirm"))
         return makeConfirm(parent);
     if (name == QLatin1String("alert-long"))
@@ -218,7 +231,12 @@ int runAutoTest(QWidget *host)
         check(dlg.mode() == QUNoticeDialog::Mode::Alert, "默认 Alert 模式");
         check(!dlg.isCloseButtonEnabled() && !dlg.closeButton()->isEnabled(), "关闭按钮默认禁用");
         check(dlg.titleAlignment() == Qt::AlignHCenter, "标题默认居中");
-        check(!dlg.icon().isNull() && dlg.isIconVisible(), "默认带内置图标");
+        check(dlg.icon().isNull() && dlg.isIconVisible(), "默认无标题图标（不预置图标资源）");
+        dlg.setIcon(dlg.style()->standardIcon(QStyle::SP_MessageBoxInformation));
+        check(!dlg.icon().isNull() && !dlg.windowIcon().isNull(),
+              "setIcon() 设置标题图标并同步 windowIcon");
+        dlg.setIcon(QIcon());
+        check(dlg.icon().isNull(), "setIcon(QIcon()) 恢复无图标");
         dlg.setTitleAlignment(Qt::AlignLeft);
         check(dlg.titleAlignment() == Qt::AlignLeft, "标题可设置左对齐");
         check(dlg.acceptButton() != nullptr && dlg.cancelButton() == nullptr, "Alert 只有确定按钮");
@@ -689,6 +707,7 @@ int main(int argc, char *argv[])
     auto *btnLong = new QPushButton(QStringLiteral("长文本（自动换行）"));
     auto *btnLeftContent = new QPushButton(QStringLiteral("多行左对齐"));
     auto *btnRich = new QPushButton(QStringLiteral("HTML 富文本"));
+    auto *btnIcon = new QPushButton(QStringLiteral("带标题图标（setIcon）"));
 
     grid1->addWidget(btnAlert, 0, 0);
     grid1->addWidget(btnConfirm, 0, 1);
@@ -698,6 +717,7 @@ int main(int argc, char *argv[])
     grid1->addWidget(btnLong, 2, 1);
     grid1->addWidget(btnLeftContent, 3, 0);
     grid1->addWidget(btnRich, 3, 1);
+    grid1->addWidget(btnIcon, 4, 0);
     root->addWidget(g1);
 
     QObject::connect(btnAlert, &QPushButton::clicked, &window, [&]() {
@@ -726,9 +746,16 @@ int main(int argc, char *argv[])
     QObject::connect(btnLeft, &QPushButton::clicked, &window, [&]() {
         auto dlg = std::unique_ptr<QUNoticeDialog>(makeAlert(&window, false, true));
         dlg->setTitle(QStringLiteral("标题左对齐"));
-        dlg->setContent(QStringLiteral("setTitleAlignment(Qt::AlignLeft)：标题紧挨图标显示。"));
+        dlg->setContent(QStringLiteral("setTitleAlignment(Qt::AlignLeft)：标题靠左显示。"));
         const int r = dlg->exec();
         setResult(QStringLiteral("标题左对齐 → %1")
+                      .arg(r == QDialog::Accepted ? QStringLiteral("知道了（Accepted）")
+                                                  : QStringLiteral("被关闭（Rejected）")));
+    });
+    QObject::connect(btnIcon, &QPushButton::clicked, &window, [&]() {
+        auto dlg = std::unique_ptr<QUNoticeDialog>(makeIconAlert(&window));
+        const int r = dlg->exec();
+        setResult(QStringLiteral("带标题图标 → %1")
                       .arg(r == QDialog::Accepted ? QStringLiteral("知道了（Accepted）")
                                                   : QStringLiteral("被关闭（Rejected）")));
     });

@@ -72,7 +72,7 @@ target_link_libraries(myapp PRIVATE QtUiControls::QUControl)
 - `QUSwitchButton`：`QUControl/qu_switch_button.h` + `qu_switch_button.cpp`（依赖 `qu_switch.h` / `qu_switch.cpp`）
 - `QUSegmentControl`：`QUControl/qu_segment_control.h` + `qu_segment_control.cpp`
 - `QSSwitch`：`QssWidgets/qsswitch.h` + `qsswitch.cpp` + `qsswitch.qrc` + `assets/`（需要开启 `CMAKE_AUTORCC`，静态库场景下资源初始化已在构造函数内处理）
-- 弹窗系列 `QUDialog` / `QUNoticeDialog` / `QUInputDialog`：`QUControl/qu_dialog.h/.cpp` + `qu_notice_dialog.h/.cpp` + `qu_input_dialog.h/.cpp` + `qu_control.qrc` + `assets/`（`qu_dialog_icon.svg`、`qu_eye_on.svg`、`qu_eye_off.svg`；需要开启 `CMAKE_AUTORCC`，静态库资源在 `QUDialog` 构造函数里用 `Q_INIT_RESOURCE(qu_control)` 初始化）
+- 弹窗系列 `QUDialog` / `QUNoticeDialog` / `QUInputDialog`：`QUControl/qu_dialog.h/.cpp` + `qu_notice_dialog.h/.cpp` + `qu_input_dialog.h/.cpp`（**纯代码实现，无 `.qrc`、无 `assets/`、无任何外部资源依赖**；标题图标由使用方通过 `setIcon()` 提供，密码框小眼睛图标由代码自绘）
 
 头文件可直接平铺包含：
 
@@ -164,6 +164,7 @@ bool ok = QUNoticeDialog::confirm(parent, "删除项目", "删除后无法恢复
 dlg.setContentAlignment(Qt::AlignLeft);                 // 默认 Qt::AlignHCenter 居中
 dlg.setContentFormat(Qt::AutoText);                     // 默认自动识别 HTML；可设 Qt::RichText / Qt::PlainText
 dlg.setContent("<p><b>同步完成</b>，共处理 <span style=\"color:#0A84FF\">128</span> 个文件。</p>");
+dlg.setIcon(style()->standardIcon(QStyle::SP_MessageBoxInformation)); // 可选标题图标，默认无图标
 
 // 输入弹窗：Normal / Password / ConfirmPassword
 QUInputDialog input(parent);
@@ -178,12 +179,13 @@ const QString name = QUInputDialog::getText(parent, "新建文件夹", "文件�
 const QString pwd  = QUInputDialog::getPassword(parent, "登录验证", "请输入登录密码");
 ```
 
-- 外观：纯无边框扁平卡片——窗口尺寸 == 14px 圆角白卡尺寸（1px 细边框 `rgba(0,0,0,34)`），没有投影和透明外边距；自绘标题栏（默认内置图标、标题默认居中可 `setTitleAlignment(Qt::AlignLeft)`、右上角关闭按钮默认禁用）。
+- 外观：纯无边框扁平卡片——窗口尺寸 == 14px 圆角白卡尺寸（1px 细边框 `rgba(0,0,0,34)`），没有投影和透明外边距；自绘标题栏（**默认无图标**，标题默认居中可 `setTitleAlignment(Qt::AlignLeft)`、右上角关闭按钮默认禁用）。
+- 标题图标：不预置任何图标资源；需要时用 `setIcon(style()->standardIcon(QStyle::SP_MessageBoxInformation))` 等自行设置（同时写入 `windowIcon()`），`setIcon(QIcon())` 恢复无图标。图标可直接用 Qt 内置的 `QStyle::standardIcon()` 或系统/主题图标。
 - 尺寸规范：卡片宽固定 400（< 480），最小高 200 → 短文本 Alert / Confirm 正好 400×200 = 2:1；内容换行增多时高度自适应增长（长高比不会超过 3:1），多行文本在标题与按钮之间垂直居中。
 - 按钮：底部按钮**等距均分**（按钮间距 == 按钮到左右边缘的间距）；主按钮（蓝色）为默认按钮，Enter / Return 触发；关闭按钮禁用时 Esc 不关闭，启用后 Esc / 点关闭按钮 → `reject()`；按住标题栏可拖动。
 - 定位：显示时自动居中于父窗口；无父窗口时居中于光标所在屏幕。
 - 内容：支持 `\n` 与自动换行、左对齐 / 居中、HTML 富文本（加粗、颜色、列表等），高度随内容同步自适应。
-- 输入校验：普通输入非空（纯空白视为空）；密码非空且满足 `setMinimumLength()`；确认密码还需两次一致。失败时红框 + 红字提示并聚焦出错字段，不关闭弹窗；密码框带小眼睛切换明文，普通输入带清除按钮。
+- 输入校验：普通输入非空（纯空白视为空）；密码非空且满足 `setMinimumLength()`；确认密码还需两次一致。失败时红框 + 红字提示并聚焦出错字段，不关闭弹窗；密码框带小眼睛切换明文（`QLineEdit::setEchoMode(Password)` 只负责圆点回显，小眼睛是额外的明文切换开关，图标由 `QPainter` 代码自绘，不依赖资源文件），普通输入带清除按钮。
 - 输入框宽度：普通模式占满内容区 352；密码模式收窄为 260 并水平居中（两侧留白更大，说明文字同步居中），可用 `setFieldWidth()` 自定义。
 - 注意：弹窗作为父窗口子对象会继承父窗口样式表，父窗口 QSS 请使用限定选择器（如 `#objectName { ... }`），不要写无选择器的 `background` 规则。
 
@@ -222,7 +224,7 @@ QT_QPA_PLATFORM=offscreen ./build/examples/SwitchDemo --autotest              # 
 
 ```text
 QtUiControls/
-├── QUControl/            # 自绘类组件（QU 前缀，qu_xxx.h / qu_xxx.cpp；assets/ + qu_control.qrc 为弹窗资源）
+├── QUControl/            # 自绘类组件（QU 前缀，qu_xxx.h / qu_xxx.cpp；纯代码，无资源文件）
 ├── QssWidgets/           # QSS 类组件（xxx.h/.cpp + xxx.qrc + assets/）
 ├── examples/             # 示例程序（同时作为手工验收用例）
 ├── tests/                # Qt Test 单元测试
@@ -237,10 +239,10 @@ QtUiControls/
 
 ## 约定
 
-- 自绘组件统一 `QU<Name>` 命名，文件为 `qu_xxx.h` / `qu_xxx.cpp`；QSS 组件放在 `QssWidgets/`，自带 `.qrc` 与 `assets/`（`QSSwitch` 为历史命名，不走 `QU` 前缀）。
+- 自绘组件统一 `QU<Name>` 命名，文件为 `qu_xxx.h` / `qu_xxx.cpp`，**不携带资源文件**（图标用代码自绘，或由使用方通过 `setIcon()` 传入 Qt 内置 / 系统图标）；QSS 组件放在 `QssWidgets/`，自带 `.qrc` 与 `assets/`（`QSSwitch` 为历史命名，不走 `QU` 前缀）。
 - 头文件用 `#pragma once`，顶部注释写清用法、默认值与局限。
-- 每个组件单独 `.qrc`、独立资源前缀；静态库资源在控件构造里用 `Q_INIT_RESOURCE(<qrc 基名>)` 初始化。
-- 新增组件时把源文件（含 `.qrc`）追加到根 `CMakeLists.txt` 的 `QUControl` 目标列表，并补充单元测试与示例。
+- 仅 QSS 组件使用 `.qrc` 与独立资源前缀；静态库资源在控件构造里用 `Q_INIT_RESOURCE(<qrc 基名>)` 初始化。
+- 新增组件时把源文件追加到根 `CMakeLists.txt` 的 `QUControl` 目标列表，并补充单元测试与示例。
 
 ## 路线图
 

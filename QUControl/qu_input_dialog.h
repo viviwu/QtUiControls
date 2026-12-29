@@ -66,7 +66,8 @@ public:
     void setMinimumLength(int length);             // 密码最短长度，默认 0（只校验非空）
     int minimumLength() const;
 
-    void setShowPasswordToggle(bool visible);      // 密码框右侧小眼睛，默认 true
+    // 密码框右侧小眼睛（切换明文），默认 true；图标由代码自绘，不依赖资源文件
+    void setShowPasswordToggle(bool visible);
     bool isShowPasswordToggle() const;
 
     // 输入框宽度（水平居中，两侧留白对称）。

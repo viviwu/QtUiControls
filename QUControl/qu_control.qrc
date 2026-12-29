@@ -1,7 +1,0 @@
-<RCC>
-    <qresource prefix="/QUControl">
-        <file alias="qu_dialog_icon.svg">assets/qu_dialog_icon.svg</file>
-        <file alias="qu_eye_on.svg">assets/qu_eye_on.svg</file>
-        <file alias="qu_eye_off.svg">assets/qu_eye_off.svg</file>
-    </qresource>
-</RCC>

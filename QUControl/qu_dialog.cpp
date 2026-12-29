@@ -119,8 +119,9 @@ private:
 };
 
 // ============================================================================
-// 内部控件：标题栏（左侧图标 + 标题文字 + 右上角关闭按钮）
-//   标题相对整个窗口居中（左右预留等宽），或左对齐紧挨图标；过长时右侧省略。
+// 内部控件：标题栏（可选左侧图标 + 标题文字 + 右上角关闭按钮）
+//   默认不显示图标（无任何内置资源）；用户通过 setIcon() 主动设置后才在左侧绘制。
+//   标题相对整个窗口居中（左右预留等宽），或左对齐；过长时右侧省略。
 // ============================================================================
 class QUDialogTitleBar : public QWidget
 {
@@ -175,10 +176,11 @@ protected:
         p.setRenderHint(QPainter::TextAntialiasing, true);
 
         const qreal iconSize = 20.0;
-        const qreal leftReserve = 16.0 + iconSize + 10.0;
-        const qreal rightReserve = 12.0 + m_closeButton->width() + 10.0;
+        const bool hasIcon = m_iconVisible && !m_icon.isNull();
+        const qreal leftInset = hasIcon ? (16.0 + iconSize + 10.0) : 16.0;
+        const qreal rightInset = 12.0 + m_closeButton->width() + 10.0;
 
-        if (m_iconVisible && !m_icon.isNull()) {
+        if (hasIcon) {
             const QPixmap pm = m_icon.pixmap(QSize(20, 20), devicePixelRatioF());
             p.drawPixmap(QPointF(16.0, (height() - iconSize) / 2.0), pm);
         }
@@ -190,13 +192,19 @@ protected:
         p.setPen(QColor("#1D1D1F"));
 
         const QFontMetrics fm(f);
-        const qreal avail = qMax(0.0, width() - leftReserve - rightReserve);
-        const QString elided = fm.elidedText(m_title, Qt::ElideRight, int(avail));
-        const QRectF textRect(leftReserve, 0, avail, height());
-        const Qt::Alignment align = (m_align == Qt::AlignLeft)
-                                        ? (Qt::AlignLeft | Qt::AlignVCenter)
-                                        : (Qt::AlignHCenter | Qt::AlignVCenter);
-        p.drawText(textRect, align, elided);
+        if (m_align == Qt::AlignLeft) {
+            const qreal avail = qMax(0.0, width() - leftInset - rightInset);
+            const QString elided = fm.elidedText(m_title, Qt::ElideRight, int(avail));
+            p.drawText(QRectF(leftInset, 0, avail, height()),
+                       Qt::AlignLeft | Qt::AlignVCenter, elided);
+        } else {
+            // 居中：左右预留等宽（有图标时让出图标位置），保证标题相对整个窗口居中
+            const qreal side = qMax(leftInset, rightInset);
+            const qreal avail = qMax(0.0, width() - side * 2.0);
+            const QString elided = fm.elidedText(m_title, Qt::ElideRight, int(avail));
+            p.drawText(QRectF(side, 0, avail, height()),
+                       Qt::AlignHCenter | Qt::AlignVCenter, elided);
+        }
     }
 
 private:
@@ -317,8 +325,6 @@ private:
 QUDialog::QUDialog(QWidget *parent)
     : QDialog(parent)
 {
-    Q_INIT_RESOURCE(qu_control);   // 静态库里的 .qrc 资源需要显式初始化
-
     setWindowFlags(Qt::Dialog | Qt::FramelessWindowHint);
     setAttribute(Qt::WA_TranslucentBackground, true);
     setModal(true);
@@ -359,8 +365,8 @@ QUDialog::QUDialog(QWidget *parent)
     m_buttonLayout->addStretch(1);
     frameLayout->addWidget(m_buttonBar);
 
-    // 默认图标 / 标题居中 / 关闭按钮禁用
-    m_titleBar->setIcon(QIcon(QStringLiteral(":/QUControl/qu_dialog_icon.svg")));
+    // 默认无标题图标（不预置任何图标资源，由使用方通过 setIcon() 主动设置）；
+    // 标题居中 / 关闭按钮禁用
     m_titleBar->setTitleAlignment(Qt::AlignHCenter);
     connect(m_titleBar->closeButton(), &QAbstractButton::clicked, this, [this]() { reject(); });
     setCloseButtonEnabled(false);
