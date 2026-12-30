@@ -1,0 +1,4760 @@
+{
+  "appName": "OMC",
+  "appTitle": "CSP-OMC 运营运维管理端",
+  "appSubtitle": "世纪金牛座交易系统 · 运营运维管理客户端",
+  "version": "2.0.0",
+  "groups": [
+    {
+      "name": "客户管理",
+      "modules": [
+        "legacy_acct",
+        "indi_trader",
+        "indi_acct",
+        "institution",
+        "product",
+        "inst_trader",
+        "trader_acct_pair"
+      ]
+    },
+    {
+      "name": "交易数据",
+      "modules": [
+        "order",
+        "cancel_order",
+        "position",
+        "execution"
+      ]
+    },
+    {
+      "name": "运营管理",
+      "modules": [
+        "operator",
+        "adminuser_role",
+        "tradeuser_role"
+      ]
+    },
+    {
+      "name": "合规风控",
+      "modules": [
+        "agreement"
+      ]
+    },
+    {
+      "name": "系统运维",
+      "modules": [
+        "sec_type_info",
+        "sec_info",
+        "signlog",
+        "config"
+      ]
+    },
+    {
+      "name": "网关监控",
+      "modules": [
+        "trade_gateway",
+        "market_gateway"
+      ]
+    }
+  ],
+  "sites": [
+    {
+      "name": "QW",
+      "ip": "172.16.106.53"
+    },
+    {
+      "name": "UAT",
+      "ip": "172.16.97.168"
+    },
+    {
+      "name": "生产",
+      "ip": "10.20.30.41"
+    }
+  ],
+  "users": [
+    {
+      "username": "admin",
+      "password": "admin123",
+      "name": "系统管理员",
+      "role": "超级管理员"
+    },
+    {
+      "username": "ops",
+      "password": "ops123",
+      "name": "运维值班",
+      "role": "运维人员"
+    }
+  ],
+  "permissions": {
+    "adminuser_role": [
+      {
+        "category": "交易权限",
+        "name": "一键撤单权限",
+        "permission_id": 10
+      },
+      {
+        "category": "交易权限",
+        "name": "盘前根据条件自动撤单权限(国联证券)",
+        "permission_id": 8
+      },
+      {
+        "category": "交易权限",
+        "name": "盘前根据条件自动撤单权限(华鑫资管)",
+        "permission_id": 100
+      },
+      {
+        "category": "管理权限",
+        "name": "系统管理员",
+        "permission_id": 10000
+      },
+      {
+        "category": "管理权限",
+        "name": "业务运营人员",
+        "permission_id": 10001
+      },
+      {
+        "category": "管理权限",
+        "name": "重启系统",
+        "permission_id": 10100
+      },
+      {
+        "category": "管理权限",
+        "name": "交易网关监控",
+        "permission_id": 10101
+      },
+      {
+        "category": "管理权限",
+        "name": "行情网关监控",
+        "permission_id": 10102
+      },
+      {
+        "category": "管理权限",
+        "name": "证券板块交易规则",
+        "permission_id": 10103
+      },
+      {
+        "category": "管理权限",
+        "name": "证券交易规则",
+        "permission_id": 10104
+      },
+      {
+        "category": "管理权限",
+        "name": "登录日志",
+        "permission_id": 10105
+      },
+      {
+        "category": "管理权限",
+        "name": "系统配置",
+        "permission_id": 10106
+      },
+      {
+        "category": "管理权限",
+        "name": "协议管理",
+        "permission_id": 10107
+      },
+      {
+        "category": "管理权限",
+        "name": "系统管理人员",
+        "permission_id": 10108
+      },
+      {
+        "category": "管理权限",
+        "name": "管理员角色",
+        "permission_id": 10109
+      },
+      {
+        "category": "管理权限",
+        "name": "交易员角色",
+        "permission_id": 10110
+      },
+      {
+        "category": "管理权限",
+        "name": "下单委托",
+        "permission_id": 10111
+      },
+      {
+        "category": "管理权限",
+        "name": "撤单委托",
+        "permission_id": 10112
+      },
+      {
+        "category": "管理权限",
+        "name": "账户持仓",
+        "permission_id": 10113
+      },
+      {
+        "category": "管理权限",
+        "name": "成交回报",
+        "permission_id": 10114
+      },
+      {
+        "category": "管理权限",
+        "name": "管理人信息",
+        "permission_id": 10115
+      },
+      {
+        "category": "管理权限",
+        "name": "产品信息",
+        "permission_id": 10116
+      },
+      {
+        "category": "管理权限",
+        "name": "交易员信息",
+        "permission_id": 10117
+      },
+      {
+        "category": "管理权限",
+        "name": "交易员绑定信息",
+        "permission_id": 10118
+      },
+      {
+        "category": "管理权限",
+        "name": "个人交易员",
+        "permission_id": 10119
+      },
+      {
+        "category": "管理权限",
+        "name": "个人资金账号",
+        "permission_id": 10120
+      },
+      {
+        "category": "管理权限",
+        "name": "资金账号",
+        "permission_id": 10121
+      }
+    ],
+    "tradeuser_role": [
+      {
+        "category": "交易权限",
+        "name": "一键撤单权限",
+        "permission_id": 10
+      },
+      {
+        "category": "交易权限",
+        "name": "盘前根据条件自动撤单权限(国联证券)",
+        "permission_id": 8
+      },
+      {
+        "category": "交易权限",
+        "name": "盘前根据条件自动撤单权限(华鑫资管)",
+        "permission_id": 100
+      },
+      {
+        "category": "管理权限",
+        "name": "系统管理员",
+        "permission_id": 10000
+      },
+      {
+        "category": "管理权限",
+        "name": "业务运营人员",
+        "permission_id": 10001
+      },
+      {
+        "category": "管理权限",
+        "name": "重启系统",
+        "permission_id": 10100
+      },
+      {
+        "category": "管理权限",
+        "name": "交易网关监控",
+        "permission_id": 10101
+      },
+      {
+        "category": "管理权限",
+        "name": "行情网关监控",
+        "permission_id": 10102
+      },
+      {
+        "category": "管理权限",
+        "name": "证券板块交易规则",
+        "permission_id": 10103
+      },
+      {
+        "category": "管理权限",
+        "name": "证券交易规则",
+        "permission_id": 10104
+      },
+      {
+        "category": "管理权限",
+        "name": "登录日志",
+        "permission_id": 10105
+      },
+      {
+        "category": "管理权限",
+        "name": "系统配置",
+        "permission_id": 10106
+      },
+      {
+        "category": "管理权限",
+        "name": "协议管理",
+        "permission_id": 10107
+      },
+      {
+        "category": "管理权限",
+        "name": "系统管理人员",
+        "permission_id": 10108
+      },
+      {
+        "category": "管理权限",
+        "name": "管理员角色",
+        "permission_id": 10109
+      },
+      {
+        "category": "管理权限",
+        "name": "交易员角色",
+        "permission_id": 10110
+      },
+      {
+        "category": "管理权限",
+        "name": "下单委托",
+        "permission_id": 10111
+      },
+      {
+        "category": "管理权限",
+        "name": "撤单委托",
+        "permission_id": 10112
+      },
+      {
+        "category": "管理权限",
+        "name": "账户持仓",
+        "permission_id": 10113
+      },
+      {
+        "category": "管理权限",
+        "name": "成交回报",
+        "permission_id": 10114
+      },
+      {
+        "category": "管理权限",
+        "name": "管理人信息",
+        "permission_id": 10115
+      },
+      {
+        "category": "管理权限",
+        "name": "产品信息",
+        "permission_id": 10116
+      },
+      {
+        "category": "管理权限",
+        "name": "交易员信息",
+        "permission_id": 10117
+      },
+      {
+        "category": "管理权限",
+        "name": "交易员绑定信息",
+        "permission_id": 10118
+      },
+      {
+        "category": "管理权限",
+        "name": "个人交易员",
+        "permission_id": 10119
+      },
+      {
+        "category": "管理权限",
+        "name": "个人资金账号",
+        "permission_id": 10120
+      },
+      {
+        "category": "管理权限",
+        "name": "资金账号",
+        "permission_id": 10121
+      }
+    ]
+  },
+  "modules": {
+    "legacy_acct": {
+      "group": "客户管理",
+      "icon": "资",
+      "canCreate": true,
+      "canEdit": true,
+      "canDelete": true,
+      "actions": [
+        "nullify",
+        "export"
+      ],
+      "api": {
+        "list": "/data/account",
+        "fixedQuery": {
+          "cust_id": "0"
+        },
+        "queryFields": [
+          "account_no",
+          "cust_code"
+        ],
+        "create": "/data/account",
+        "update": "/data/account",
+        "delete": "/data/account",
+        "createDefaults": {
+          "cust_id": 0,
+          "state": 1,
+          "type": 1,
+          "is_primary": 1,
+          "currency_type": 1
+        },
+        "actions": {
+          "nullify": {
+            "method": "PUT",
+            "path": "/data/account",
+            "body": {
+              "id": "$id",
+              "state": 0
+            }
+          }
+        }
+      },
+      "schema": {
+        "name": "legacy_acct",
+        "title": "资金账号",
+        "windowTitle": "资金账号",
+        "subtitle": "存量资金账号档案、资金概况与柜台归属",
+        "recordLabel": "资金账号",
+        "displayField": "account_no",
+        "searchFields": [
+          "account_no",
+          "name",
+          "trader_name",
+          "trader_username",
+          "info"
+        ],
+        "filterFields": [
+          "state",
+          "type",
+          "counter_type"
+        ],
+        "fields": [
+          {
+            "key": "id",
+            "name": "编号",
+            "type": "int",
+            "autoFill": "primaryKey",
+            "width": 64,
+            "editable": false
+          },
+          {
+            "key": "account_no",
+            "name": "资金账号",
+            "type": "string",
+            "required": true,
+            "width": 112,
+            "pattern": "^[1-9]\\d{7}$",
+            "patternHint": "8位数字，首位不能为0",
+            "placeholder": "请输入 8 位资金账号"
+          },
+          {
+            "key": "name",
+            "name": "账号标签",
+            "type": "string",
+            "width": 110,
+            "placeholder": "如：打新专用",
+            "inCreate": false,
+            "inEdit": false
+          },
+          {
+            "key": "trader_name",
+            "name": "所属交易员",
+            "type": "string",
+            "width": 100,
+            "editable": false
+          },
+          {
+            "key": "trader_username",
+            "name": "交易员ID",
+            "type": "string",
+            "width": 110,
+            "editable": false,
+            "inTable": false
+          },
+          {
+            "key": "state",
+            "name": "账号状态",
+            "type": "enum",
+            "options": [
+              {
+                "value": 1,
+                "label": "正常",
+                "tone": "green"
+              },
+              {
+                "value": 0,
+                "label": "禁用",
+                "tone": "gray"
+              }
+            ],
+            "default": 1,
+            "tableStyle": "badge",
+            "width": 84,
+            "inCreate": false,
+            "inEdit": false
+          },
+          {
+            "key": "type",
+            "name": "账号类型",
+            "type": "enum",
+            "options": [
+              {
+                "value": 1,
+                "label": "股票账号",
+                "tone": "blue"
+              },
+              {
+                "value": 2,
+                "label": "信用账号",
+                "tone": "amber"
+              },
+              {
+                "value": 3,
+                "label": "期权账号",
+                "tone": "purple"
+              }
+            ],
+            "default": 1,
+            "tableStyle": "badge",
+            "width": 100,
+            "inCreate": false,
+            "inEdit": false
+          },
+          {
+            "key": "counter_name",
+            "name": "柜台实例",
+            "type": "string",
+            "tableStyle": "badge",
+            "width": 104,
+            "placeholder": "如：stock_trade / vip3",
+            "inCreate": false,
+            "inEdit": false
+          },
+          {
+            "key": "counter_type",
+            "name": "柜台类型",
+            "type": "enum",
+            "options": [
+              {
+                "value": 1,
+                "label": "金证集中交易系统",
+                "tone": "blue"
+              },
+              {
+                "value": 2,
+                "label": "金证极速交易系统",
+                "tone": "purple"
+              }
+            ],
+            "default": 1,
+            "tableStyle": "badge",
+            "width": 150,
+            "inCreate": false,
+            "inEdit": false
+          },
+          {
+            "key": "is_primary",
+            "name": "主账号",
+            "type": "enum",
+            "options": [
+              {
+                "value": 1,
+                "label": "是",
+                "tone": "green"
+              },
+              {
+                "value": 0,
+                "label": "否",
+                "tone": "gray"
+              }
+            ],
+            "default": 1,
+            "tableStyle": "badge",
+            "width": 76,
+            "inCreate": false,
+            "inEdit": false
+          },
+          {
+            "key": "currency_type",
+            "name": "货币类型",
+            "type": "enum",
+            "options": [
+              {
+                "value": 1,
+                "label": "人民币",
+                "tone": "blue"
+              },
+              {
+                "value": 2,
+                "label": "美元",
+                "tone": "amber"
+              },
+              {
+                "value": 8,
+                "label": "港币",
+                "tone": "green"
+              }
+            ],
+            "default": 1,
+            "tableStyle": "badge",
+            "width": 88,
+            "inCreate": false,
+            "inEdit": false
+          },
+          {
+            "key": "total_amt",
+            "name": "总资产",
+            "type": "double",
+            "tableStyle": "money",
+            "decimals": 2,
+            "editable": false,
+            "width": 124
+          },
+          {
+            "key": "avail_amt",
+            "name": "可用资金",
+            "type": "double",
+            "tableStyle": "money",
+            "decimals": 2,
+            "editable": false,
+            "width": 116
+          },
+          {
+            "key": "withdraw_amt",
+            "name": "可取资金",
+            "type": "double",
+            "tableStyle": "money",
+            "decimals": 2,
+            "editable": false,
+            "width": 116
+          },
+          {
+            "key": "frozen_amt",
+            "name": "冻结资金",
+            "type": "double",
+            "tableStyle": "money",
+            "decimals": 2,
+            "editable": false,
+            "width": 110
+          },
+          {
+            "key": "buy_frozen_amt",
+            "name": "买入冻结",
+            "type": "double",
+            "tableStyle": "money",
+            "decimals": 2,
+            "editable": false,
+            "width": 110
+          },
+          {
+            "key": "market_val",
+            "name": "资产市值",
+            "type": "double",
+            "tableStyle": "money",
+            "decimals": 2,
+            "editable": false,
+            "width": 116
+          },
+          {
+            "key": "sec_market_val",
+            "name": "证券市值",
+            "type": "double",
+            "tableStyle": "money",
+            "decimals": 2,
+            "editable": false,
+            "width": 116
+          },
+          {
+            "key": "float_pnl",
+            "name": "浮动盈亏",
+            "type": "double",
+            "tableStyle": "pnl",
+            "decimals": 2,
+            "editable": false,
+            "width": 110
+          },
+          {
+            "key": "day_pnl",
+            "name": "当日盈亏",
+            "type": "double",
+            "tableStyle": "pnl",
+            "decimals": 2,
+            "editable": false,
+            "width": 110
+          },
+          {
+            "key": "cum_pnl",
+            "name": "累计盈亏",
+            "type": "double",
+            "tableStyle": "pnl",
+            "decimals": 2,
+            "editable": false,
+            "width": 110
+          },
+          {
+            "key": "day_fee",
+            "name": "当日费用",
+            "type": "double",
+            "tableStyle": "money",
+            "decimals": 2,
+            "editable": false,
+            "width": 104
+          },
+          {
+            "key": "lastday_amt",
+            "name": "昨日余额",
+            "type": "double",
+            "tableStyle": "money",
+            "decimals": 2,
+            "editable": false,
+            "width": 116
+          },
+          {
+            "key": "cust_id",
+            "name": "所属客户",
+            "type": "int",
+            "inTable": false,
+            "editable": false
+          },
+          {
+            "key": "cust_code",
+            "name": "客户代码",
+            "type": "string",
+            "inTable": false,
+            "inCreate": false,
+            "inEdit": false,
+            "pattern": "^[1-9]\\d{7}$",
+            "patternHint": "8位数字，首位不能为0",
+            "placeholder": "如：87654321"
+          },
+          {
+            "key": "password",
+            "name": "交易密码",
+            "type": "string",
+            "tableStyle": "masked",
+            "inTable": false,
+            "default": "",
+            "placeholder": "留空表示不修改"
+          },
+          {
+            "key": "info",
+            "name": "备注信息",
+            "type": "string",
+            "width": 140,
+            "inCreate": false,
+            "inEdit": false
+          }
+        ]
+      }
+    },
+    "indi_trader": {
+      "group": "客户管理",
+      "icon": "个",
+      "canCreate": true,
+      "canEdit": true,
+      "canDelete": true,
+      "actions": [
+        "reset_password",
+        "nullify",
+        "export"
+      ],
+      "api": {
+        "list": "/data/tradeuser",
+        "fixedQuery": {
+          "cust_id": "-1"
+        },
+        "queryFields": [
+          "username",
+          "name",
+          "cust_code"
+        ],
+        "create": "/data/tradeuser",
+        "update": "/data/tradeuser",
+        "delete": "/data/tradeuser",
+        "createDefaults": {
+          "cust_id": -1,
+          "institution_id": "",
+          "is_init_pass": 1,
+          "password": "123123",
+          "state": 1,
+          "username": "S${cust_code}"
+        },
+        "actions": {
+          "reset_password": {
+            "method": "PUT",
+            "path": "/data/tradeuser",
+            "body": {
+              "id": "$id",
+              "password": "$password",
+              "is_init_pass": 1
+            }
+          },
+          "nullify": {
+            "method": "PUT",
+            "path": "/data/tradeuser",
+            "body": {
+              "id": "$id",
+              "state": -1
+            }
+          }
+        }
+      },
+      "schema": {
+        "name": "indi_trader",
+        "title": "个人交易员",
+        "windowTitle": "个人交易员",
+        "subtitle": "个人交易员账号、授权终端与角色分配",
+        "recordLabel": "个人交易员",
+        "displayField": "username",
+        "searchFields": [
+          "username",
+          "name",
+          "cust_code",
+          "role_name"
+        ],
+        "filterFields": [
+          "state",
+          "is_init_pass"
+        ],
+        "fields": [
+          {
+            "key": "id",
+            "name": "编号",
+            "type": "int",
+            "autoFill": "primaryKey",
+            "width": 64,
+            "editable": false
+          },
+          {
+            "key": "username",
+            "name": "交易员ID",
+            "type": "string",
+            "width": 116,
+            "placeholder": "如：S10001320",
+            "editable": false
+          },
+          {
+            "key": "name",
+            "name": "交易员姓名",
+            "type": "string",
+            "width": 100,
+            "pattern": "^[一-龥a-zA-Z0-9·]{2,32}$",
+            "patternHint": "2-32位中文、字母、数字或间隔号",
+            "required": true
+          },
+          {
+            "key": "cust_code",
+            "name": "客户代码",
+            "type": "string",
+            "width": 110,
+            "inEdit": false,
+            "pattern": "^[1-9]\\d{7}$",
+            "patternHint": "8位数字，首位不能为0",
+            "placeholder": "如：87654321",
+            "required": true
+          },
+          {
+            "key": "cust_name",
+            "name": "客户名称",
+            "type": "string",
+            "width": 120,
+            "inTable": false,
+            "editable": false
+          },
+          {
+            "key": "state",
+            "name": "用户状态",
+            "type": "enum",
+            "options": [
+              {
+                "value": -1,
+                "label": "作废",
+                "tone": "red"
+              },
+              {
+                "value": 1,
+                "label": "正常",
+                "tone": "green"
+              },
+              {
+                "value": 0,
+                "label": "禁用",
+                "tone": "gray"
+              }
+            ],
+            "default": 1,
+            "tableStyle": "badge",
+            "width": 84
+          },
+          {
+            "key": "role_name",
+            "name": "用户角色",
+            "type": "string",
+            "tableStyle": "badge",
+            "width": 176,
+            "placeholder": "多个角色以英文逗号分隔",
+            "inCreate": false,
+            "inEdit": false
+          },
+          {
+            "key": "acc_count",
+            "name": "绑定账号数",
+            "type": "int",
+            "editable": false,
+            "width": 96
+          },
+          {
+            "key": "is_init_pass",
+            "name": "初始密码",
+            "type": "enum",
+            "options": [
+              {
+                "value": 1,
+                "label": "是",
+                "tone": "amber"
+              },
+              {
+                "value": 0,
+                "label": "否",
+                "tone": "green"
+              }
+            ],
+            "default": 0,
+            "tableStyle": "badge",
+            "width": 92,
+            "inCreate": false,
+            "inEdit": false
+          },
+          {
+            "key": "auth_ip",
+            "name": "授权IP",
+            "type": "string",
+            "width": 116,
+            "placeholder": "如：10.1.66.37",
+            "pattern": "^(\\*|(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)(\\.(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)){3}(;(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)(\\.(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)){3})*)$",
+            "patternHint": "IPv4地址，多个以分号分隔，或填 * 表示不限",
+            "required": true
+          },
+          {
+            "key": "auth_mac",
+            "name": "授权MAC",
+            "type": "string",
+            "width": 150,
+            "placeholder": "如：AA-11-22-CC-BB-A0",
+            "pattern": "^(\\*|([0-9A-F]{2}-){5}[0-9A-F]{2}(;([0-9A-F]{2}-){5}[0-9A-F]{2})*)$",
+            "patternHint": "大写MAC地址（AA-BB-CC-DD-EE-FF），多个以分号分隔，或填 * 表示不限",
+            "required": true
+          },
+          {
+            "key": "account_no",
+            "name": "资金账号",
+            "type": "string",
+            "width": 112,
+            "inTable": false,
+            "editable": false
+          },
+          {
+            "key": "account_type",
+            "name": "账号类型",
+            "type": "enum",
+            "options": [
+              {
+                "value": -1,
+                "label": "未指定",
+                "tone": "gray"
+              },
+              {
+                "value": 0,
+                "label": "未知类型",
+                "tone": "blue"
+              },
+              {
+                "value": 1,
+                "label": "股票账号",
+                "tone": "blue"
+              },
+              {
+                "value": 2,
+                "label": "信用账号",
+                "tone": "amber"
+              },
+              {
+                "value": 3,
+                "label": "期权账号",
+                "tone": "purple"
+              }
+            ],
+            "default": 0,
+            "tableStyle": "badge",
+            "width": 100,
+            "inTable": false,
+            "inCreate": false,
+            "inEdit": false
+          },
+          {
+            "key": "max_cancel_order_rank",
+            "name": "最大撤单等级",
+            "type": "int",
+            "width": 110,
+            "inTable": false,
+            "inCreate": false,
+            "inEdit": false
+          },
+          {
+            "key": "max_lock_order_amount",
+            "name": "锁单金额",
+            "type": "double",
+            "tableStyle": "money",
+            "decimals": 2,
+            "width": 110,
+            "inTable": false,
+            "inCreate": false,
+            "inEdit": false
+          },
+          {
+            "key": "institution_id",
+            "name": "机构编号",
+            "type": "string",
+            "width": 120,
+            "editable": false
+          },
+          {
+            "key": "cust_id",
+            "name": "客户标记",
+            "type": "int",
+            "editable": false
+          },
+          {
+            "key": "password",
+            "name": "用户密码",
+            "type": "string",
+            "tableStyle": "masked",
+            "default": "",
+            "placeholder": "留空表示不修改",
+            "inCreate": false,
+            "inEdit": false
+          },
+          {
+            "key": "create_date",
+            "name": "创建日期",
+            "type": "datetime",
+            "editable": false,
+            "width": 180
+          },
+          {
+            "key": "update_time",
+            "name": "更新日期时间",
+            "type": "datetime",
+            "editable": false,
+            "width": 180
+          }
+        ]
+      }
+    },
+    "indi_acct": {
+      "group": "客户管理",
+      "icon": "个",
+      "canCreate": true,
+      "canEdit": true,
+      "canDelete": true,
+      "actions": [
+        "nullify",
+        "export"
+      ],
+      "api": {
+        "list": "/data/account",
+        "fixedQuery": {
+          "cust_id": "-1"
+        },
+        "queryFields": [
+          "account_no",
+          "cust_code"
+        ],
+        "create": "/data/account",
+        "update": "/data/account",
+        "delete": "/data/account",
+        "createDefaults": {
+          "cust_id": -1,
+          "state": 1,
+          "type": 1,
+          "is_primary": 1,
+          "currency_type": 1
+        },
+        "actions": {
+          "nullify": {
+            "method": "PUT",
+            "path": "/data/account",
+            "body": {
+              "id": "$id",
+              "state": 0
+            }
+          }
+        }
+      },
+      "schema": {
+        "name": "indi_acct",
+        "title": "个人资金账号",
+        "windowTitle": "个人资金账号",
+        "subtitle": "产品与客户下挂资金账号、资金概况与作废管理",
+        "recordLabel": "个人资金账号",
+        "displayField": "account_no",
+        "searchFields": [
+          "account_no",
+          "name",
+          "trader_name",
+          "trader_username",
+          "info"
+        ],
+        "filterFields": [
+          "state",
+          "type",
+          "counter_type"
+        ],
+        "fields": [
+          {
+            "key": "id",
+            "name": "编号",
+            "type": "int",
+            "autoFill": "primaryKey",
+            "width": 64,
+            "editable": false
+          },
+          {
+            "key": "account_no",
+            "name": "资金账号",
+            "type": "string",
+            "required": true,
+            "width": 112,
+            "pattern": "^[1-9]\\d{7}$",
+            "patternHint": "8位数字，首位不能为0",
+            "placeholder": "请输入 8 位资金账号",
+            "inEdit": false
+          },
+          {
+            "key": "name",
+            "name": "账号标签",
+            "type": "string",
+            "width": 110,
+            "placeholder": "如：打新专用",
+            "inCreate": false,
+            "inEdit": false
+          },
+          {
+            "key": "trader_name",
+            "name": "所属交易员",
+            "type": "string",
+            "width": 100,
+            "editable": false,
+            "inCreate": true
+          },
+          {
+            "key": "trader_username",
+            "name": "交易员ID",
+            "type": "string",
+            "width": 110,
+            "editable": false,
+            "inCreate": true
+          },
+          {
+            "key": "state",
+            "name": "账号状态",
+            "type": "enum",
+            "options": [
+              {
+                "value": 1,
+                "label": "正常",
+                "tone": "green"
+              },
+              {
+                "value": 0,
+                "label": "禁用",
+                "tone": "gray"
+              }
+            ],
+            "default": 1,
+            "tableStyle": "badge",
+            "width": 84,
+            "inCreate": false,
+            "inEdit": false
+          },
+          {
+            "key": "type",
+            "name": "账号类型",
+            "type": "enum",
+            "options": [
+              {
+                "value": 1,
+                "label": "股票账号",
+                "tone": "blue"
+              },
+              {
+                "value": 2,
+                "label": "信用账号",
+                "tone": "amber"
+              },
+              {
+                "value": 3,
+                "label": "期权账号",
+                "tone": "purple"
+              }
+            ],
+            "default": 1,
+            "tableStyle": "badge",
+            "width": 100,
+            "inEdit": false
+          },
+          {
+            "key": "counter_name",
+            "name": "柜台实例",
+            "type": "string",
+            "tableStyle": "badge",
+            "width": 104,
+            "placeholder": "如：stock_trade / vip3"
+          },
+          {
+            "key": "counter_type",
+            "name": "柜台类型",
+            "type": "enum",
+            "options": [
+              {
+                "value": 1,
+                "label": "金证集中交易系统",
+                "tone": "blue"
+              },
+              {
+                "value": 2,
+                "label": "金证极速交易系统",
+                "tone": "purple"
+              }
+            ],
+            "default": 1,
+            "tableStyle": "badge",
+            "width": 150,
+            "inCreate": false,
+            "inEdit": false
+          },
+          {
+            "key": "is_primary",
+            "name": "主账号",
+            "type": "enum",
+            "options": [
+              {
+                "value": 1,
+                "label": "是",
+                "tone": "green"
+              },
+              {
+                "value": 0,
+                "label": "否",
+                "tone": "gray"
+              }
+            ],
+            "default": 1,
+            "tableStyle": "badge",
+            "width": 76,
+            "inCreate": false,
+            "inEdit": false
+          },
+          {
+            "key": "currency_type",
+            "name": "货币类型",
+            "type": "enum",
+            "options": [
+              {
+                "value": 1,
+                "label": "人民币",
+                "tone": "blue"
+              },
+              {
+                "value": 2,
+                "label": "美元",
+                "tone": "amber"
+              },
+              {
+                "value": 8,
+                "label": "港币",
+                "tone": "green"
+              }
+            ],
+            "default": 1,
+            "tableStyle": "badge",
+            "width": 88,
+            "inCreate": false,
+            "inEdit": false
+          },
+          {
+            "key": "total_amt",
+            "name": "总资产",
+            "type": "double",
+            "tableStyle": "money",
+            "decimals": 2,
+            "editable": false,
+            "width": 124
+          },
+          {
+            "key": "avail_amt",
+            "name": "可用资金",
+            "type": "double",
+            "tableStyle": "money",
+            "decimals": 2,
+            "editable": false,
+            "width": 116
+          },
+          {
+            "key": "withdraw_amt",
+            "name": "可取资金",
+            "type": "double",
+            "tableStyle": "money",
+            "decimals": 2,
+            "editable": false,
+            "width": 116
+          },
+          {
+            "key": "frozen_amt",
+            "name": "冻结资金",
+            "type": "double",
+            "tableStyle": "money",
+            "decimals": 2,
+            "editable": false,
+            "width": 110
+          },
+          {
+            "key": "buy_frozen_amt",
+            "name": "买入冻结",
+            "type": "double",
+            "tableStyle": "money",
+            "decimals": 2,
+            "editable": false,
+            "width": 110
+          },
+          {
+            "key": "market_val",
+            "name": "资产市值",
+            "type": "double",
+            "tableStyle": "money",
+            "decimals": 2,
+            "editable": false,
+            "width": 116
+          },
+          {
+            "key": "sec_market_val",
+            "name": "证券市值",
+            "type": "double",
+            "tableStyle": "money",
+            "decimals": 2,
+            "editable": false,
+            "width": 116
+          },
+          {
+            "key": "float_pnl",
+            "name": "浮动盈亏",
+            "type": "double",
+            "tableStyle": "pnl",
+            "decimals": 2,
+            "editable": false,
+            "width": 110
+          },
+          {
+            "key": "day_pnl",
+            "name": "当日盈亏",
+            "type": "double",
+            "tableStyle": "pnl",
+            "decimals": 2,
+            "editable": false,
+            "width": 110
+          },
+          {
+            "key": "cum_pnl",
+            "name": "累计盈亏",
+            "type": "double",
+            "tableStyle": "pnl",
+            "decimals": 2,
+            "editable": false,
+            "width": 110
+          },
+          {
+            "key": "day_fee",
+            "name": "当日费用",
+            "type": "double",
+            "tableStyle": "money",
+            "decimals": 2,
+            "editable": false,
+            "width": 104
+          },
+          {
+            "key": "lastday_amt",
+            "name": "昨日余额",
+            "type": "double",
+            "tableStyle": "money",
+            "decimals": 2,
+            "editable": false,
+            "width": 116
+          },
+          {
+            "key": "cust_id",
+            "name": "所属客户",
+            "type": "int",
+            "editable": false
+          },
+          {
+            "key": "cust_code",
+            "name": "客户代码",
+            "type": "string",
+            "inEdit": false,
+            "pattern": "^[1-9]\\d{7}$",
+            "patternHint": "8位数字，首位不能为0",
+            "placeholder": "如：87654321"
+          },
+          {
+            "key": "password",
+            "name": "交易密码",
+            "type": "string",
+            "tableStyle": "masked",
+            "default": "",
+            "placeholder": "留空表示不修改",
+            "inCreate": false,
+            "inEdit": false
+          },
+          {
+            "key": "info",
+            "name": "备注信息",
+            "type": "string",
+            "width": 140,
+            "inCreate": false,
+            "inEdit": false
+          }
+        ]
+      }
+    },
+    "institution": {
+      "group": "客户管理",
+      "icon": "管",
+      "canCreate": true,
+      "canEdit": true,
+      "canDelete": true,
+      "actions": [
+        "export"
+      ],
+      "api": {
+        "list": "/data/institution",
+        "queryFields": [],
+        "create": "/data/institution",
+        "update": "/data/institution",
+        "delete": "/data/institution"
+      },
+      "schema": {
+        "name": "institution",
+        "title": "管理人信息",
+        "windowTitle": "管理人信息",
+        "subtitle": "机构管理人档案与下挂产品、交易员数量",
+        "recordLabel": "管理人",
+        "displayField": "full_name",
+        "searchFields": [
+          "full_name"
+        ],
+        "filterFields": [],
+        "fields": [
+          {
+            "key": "id",
+            "name": "编号",
+            "type": "int",
+            "autoFill": "primaryKey",
+            "width": 64,
+            "editable": false
+          },
+          {
+            "key": "full_name",
+            "name": "管理人名称",
+            "type": "string",
+            "required": true,
+            "width": 180,
+            "placeholder": "请输入管理人名称",
+            "pattern": "^[一-龥a-zA-Z0-9·]{2,32}$",
+            "patternHint": "2-32位中文、字母、数字或间隔号"
+          },
+          {
+            "key": "cust_count",
+            "name": "产品数量",
+            "type": "int",
+            "editable": false,
+            "width": 96
+          },
+          {
+            "key": "tradeuser_count",
+            "name": "交易员数量",
+            "type": "int",
+            "editable": false,
+            "width": 100
+          },
+          {
+            "key": "create_date",
+            "name": "创建日期",
+            "type": "datetime",
+            "editable": false,
+            "width": 180
+          },
+          {
+            "key": "update_time",
+            "name": "更新日期时间",
+            "type": "datetime",
+            "editable": false,
+            "width": 180
+          }
+        ]
+      }
+    },
+    "product": {
+      "group": "客户管理",
+      "icon": "产",
+      "canCreate": true,
+      "canEdit": true,
+      "canDelete": true,
+      "actions": [
+        "export"
+      ],
+      "api": {
+        "list": "/data/cust",
+        "queryFields": [
+          "cust_code"
+        ],
+        "create": "/data/cust",
+        "update": "/data/cust",
+        "delete": "/data/cust"
+      },
+      "schema": {
+        "name": "product",
+        "title": "产品信息",
+        "windowTitle": "产品信息",
+        "subtitle": "管理人旗下产品与绑定资金账号",
+        "recordLabel": "产品",
+        "displayField": "name",
+        "searchFields": [
+          "name",
+          "cust_code",
+          "institution_id"
+        ],
+        "filterFields": [
+          "state",
+          "institution_id"
+        ],
+        "fields": [
+          {
+            "key": "id",
+            "name": "编号",
+            "type": "int",
+            "autoFill": "primaryKey",
+            "width": 64,
+            "editable": false
+          },
+          {
+            "key": "name",
+            "name": "产品名称",
+            "type": "string",
+            "required": true,
+            "width": 150,
+            "placeholder": "请输入产品名称",
+            "pattern": "^[一-龥a-zA-Z0-9·]{2,32}$",
+            "patternHint": "2-32位中文、字母、数字或间隔号"
+          },
+          {
+            "key": "cust_code",
+            "name": "产品代码",
+            "type": "string",
+            "required": true,
+            "width": 116,
+            "placeholder": "如：18013330",
+            "pattern": "^[1-9]\\d{7}$",
+            "patternHint": "8位数字，首位不能为0"
+          },
+          {
+            "key": "institution_id",
+            "name": "所属管理人",
+            "type": "string",
+            "width": 130,
+            "inCreate": false,
+            "inEdit": false
+          },
+          {
+            "key": "acc_count",
+            "name": "资金账号数",
+            "type": "int",
+            "editable": false,
+            "width": 100
+          },
+          {
+            "key": "state",
+            "name": "产品状态",
+            "type": "enum",
+            "options": [
+              {
+                "value": 1,
+                "label": "启用",
+                "tone": "green"
+              },
+              {
+                "value": 0,
+                "label": "停用",
+                "tone": "gray"
+              }
+            ],
+            "default": 1,
+            "tableStyle": "badge",
+            "width": 88
+          },
+          {
+            "key": "create_date",
+            "name": "创建日期",
+            "type": "datetime",
+            "editable": false,
+            "width": 180
+          },
+          {
+            "key": "update_time",
+            "name": "更新日期时间",
+            "type": "datetime",
+            "editable": false,
+            "width": 180
+          }
+        ]
+      }
+    },
+    "inst_trader": {
+      "group": "客户管理",
+      "icon": "交",
+      "canCreate": true,
+      "canEdit": true,
+      "canDelete": true,
+      "actions": [
+        "reset_password",
+        "nullify",
+        "export"
+      ],
+      "api": {
+        "list": "/data/pro_tradeuser",
+        "queryFields": [
+          "username",
+          "name",
+          "institution_id"
+        ],
+        "create": "/data/pro_tradeuser",
+        "update": "/data/pro_tradeuser",
+        "delete": "/data/pro_tradeuser",
+        "createDefaults": {
+          "is_init_pass": 1,
+          "password": "123321",
+          "state": 1
+        },
+        "actions": {
+          "reset_password": {
+            "method": "PUT",
+            "path": "/data/pro_tradeuser",
+            "body": {
+              "id": "$id",
+              "password": "$password",
+              "is_init_pass": 1
+            }
+          },
+          "nullify": {
+            "method": "PUT",
+            "path": "/data/pro_tradeuser",
+            "body": {
+              "id": "$id",
+              "state": -1
+            }
+          }
+        }
+      },
+      "schema": {
+        "name": "inst_trader",
+        "title": "交易员信息",
+        "windowTitle": "交易员信息",
+        "subtitle": "机构交易员账号、所属管理人与风控额度",
+        "recordLabel": "交易员",
+        "displayField": "username",
+        "searchFields": [
+          "username",
+          "name",
+          "institution_id",
+          "role_name"
+        ],
+        "filterFields": [
+          "state",
+          "role_name"
+        ],
+        "fields": [
+          {
+            "key": "id",
+            "name": "编号",
+            "type": "int",
+            "autoFill": "primaryKey",
+            "width": 64,
+            "editable": false
+          },
+          {
+            "key": "username",
+            "name": "交易员ID",
+            "type": "string",
+            "width": 110,
+            "placeholder": "如：V1004",
+            "editable": false
+          },
+          {
+            "key": "name",
+            "name": "交易员姓名",
+            "type": "string",
+            "width": 96,
+            "pattern": "^[一-龥a-zA-Z0-9·]{2,32}$",
+            "patternHint": "2-32位中文、字母、数字或间隔号",
+            "required": true
+          },
+          {
+            "key": "institution_id",
+            "name": "所属管理人",
+            "type": "string",
+            "width": 120,
+            "inCreate": false,
+            "inEdit": false
+          },
+          {
+            "key": "role_name",
+            "name": "用户角色",
+            "type": "string",
+            "tableStyle": "badge",
+            "width": 140,
+            "inCreate": false
+          },
+          {
+            "key": "cust_code",
+            "name": "客户代码",
+            "type": "string",
+            "width": 110,
+            "inTable": false,
+            "inCreate": false,
+            "inEdit": false,
+            "pattern": "^[1-9]\\d{7}$",
+            "patternHint": "8位数字，首位不能为0",
+            "placeholder": "如：87654321"
+          },
+          {
+            "key": "cust_name",
+            "name": "客户名称",
+            "type": "string",
+            "width": 120,
+            "inTable": false,
+            "editable": false
+          },
+          {
+            "key": "auth_ip",
+            "name": "授权IP",
+            "type": "string",
+            "width": 112,
+            "pattern": "^(\\*|(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)(\\.(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)){3}(;(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)(\\.(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)){3})*)$",
+            "patternHint": "IPv4地址，多个以分号分隔，或填 * 表示不限",
+            "placeholder": "如：10.0.1.255;172.16.97.125",
+            "required": true
+          },
+          {
+            "key": "auth_mac",
+            "name": "授权MAC",
+            "type": "string",
+            "width": 150,
+            "pattern": "^(\\*|([0-9A-F]{2}-){5}[0-9A-F]{2}(;([0-9A-F]{2}-){5}[0-9A-F]{2})*)$",
+            "patternHint": "大写MAC地址（AA-BB-CC-DD-EE-FF），多个以分号分隔，或填 * 表示不限",
+            "placeholder": "如：A0-B1-C2-DE-34-FB;00-15-5D-D2-6C-CB",
+            "required": true
+          },
+          {
+            "key": "state",
+            "name": "用户状态",
+            "type": "enum",
+            "options": [
+              {
+                "value": -1,
+                "label": "作废",
+                "tone": "red"
+              },
+              {
+                "value": 1,
+                "label": "正常",
+                "tone": "green"
+              },
+              {
+                "value": 0,
+                "label": "禁用",
+                "tone": "gray"
+              }
+            ],
+            "default": 1,
+            "tableStyle": "badge",
+            "width": 84
+          },
+          {
+            "key": "is_init_pass",
+            "name": "初始密码",
+            "type": "enum",
+            "options": [
+              {
+                "value": 1,
+                "label": "是",
+                "tone": "amber"
+              },
+              {
+                "value": 0,
+                "label": "否",
+                "tone": "green"
+              }
+            ],
+            "default": 0,
+            "tableStyle": "badge",
+            "width": 92,
+            "inCreate": false,
+            "inEdit": false
+          },
+          {
+            "key": "max_cancel_order_rank",
+            "name": "最大撤单等级",
+            "type": "int",
+            "width": 110,
+            "inCreate": false,
+            "min": -1,
+            "max": 2147483647
+          },
+          {
+            "key": "max_lock_order_amount",
+            "name": "锁单金额",
+            "type": "double",
+            "tableStyle": "money",
+            "decimals": 2,
+            "width": 110,
+            "inCreate": false,
+            "min": -1,
+            "max": 999999999
+          },
+          {
+            "key": "acc_count",
+            "name": "绑定账号数",
+            "type": "int",
+            "editable": false,
+            "width": 96
+          },
+          {
+            "key": "account_no",
+            "name": "资金账号",
+            "type": "string",
+            "width": 112,
+            "inTable": false,
+            "editable": false
+          },
+          {
+            "key": "account_type",
+            "name": "账号类型",
+            "type": "enum",
+            "options": [
+              {
+                "value": -1,
+                "label": "未指定",
+                "tone": "gray"
+              },
+              {
+                "value": 0,
+                "label": "未知类型",
+                "tone": "blue"
+              },
+              {
+                "value": 1,
+                "label": "股票账号",
+                "tone": "blue"
+              },
+              {
+                "value": 2,
+                "label": "信用账号",
+                "tone": "amber"
+              },
+              {
+                "value": 3,
+                "label": "期权账号",
+                "tone": "purple"
+              }
+            ],
+            "default": 0,
+            "tableStyle": "badge",
+            "width": 100,
+            "inTable": false,
+            "inCreate": false,
+            "inEdit": false
+          },
+          {
+            "key": "cust_id",
+            "name": "客户标记",
+            "type": "int",
+            "inTable": false,
+            "editable": false
+          },
+          {
+            "key": "password",
+            "name": "用户密码",
+            "type": "string",
+            "tableStyle": "masked",
+            "inTable": false,
+            "default": "",
+            "placeholder": "留空表示不修改",
+            "inCreate": false,
+            "inEdit": false
+          },
+          {
+            "key": "create_date",
+            "name": "创建日期",
+            "type": "datetime",
+            "editable": false,
+            "width": 180
+          },
+          {
+            "key": "update_time",
+            "name": "更新日期时间",
+            "type": "datetime",
+            "editable": false,
+            "width": 180
+          }
+        ]
+      }
+    },
+    "trader_acct_pair": {
+      "group": "客户管理",
+      "icon": "交",
+      "canCreate": false,
+      "canEdit": false,
+      "canDelete": false,
+      "actions": [
+        "export"
+      ],
+      "api": {
+        "list": "/data/show_pro_tradeuser",
+        "queryFields": [
+          "username",
+          "name"
+        ]
+      },
+      "schema": {
+        "name": "trader_acct_pair",
+        "title": "交易员绑定信息",
+        "windowTitle": "交易员绑定信息",
+        "subtitle": "机构交易员与授权资金账号的绑定关系",
+        "recordLabel": "绑定关系",
+        "displayField": "username",
+        "searchFields": [
+          "username",
+          "name",
+          "institution_id",
+          "account_no",
+          "cust_code"
+        ],
+        "filterFields": [
+          "state",
+          "role_name"
+        ],
+        "fields": [
+          {
+            "key": "id",
+            "name": "编号",
+            "type": "int",
+            "autoFill": "primaryKey",
+            "width": 64,
+            "editable": false
+          },
+          {
+            "key": "institution_id",
+            "name": "管理人名称",
+            "type": "string",
+            "width": 120,
+            "editable": false
+          },
+          {
+            "key": "username",
+            "name": "交易员ID",
+            "type": "string",
+            "width": 112,
+            "editable": false
+          },
+          {
+            "key": "name",
+            "name": "交易员姓名",
+            "type": "string",
+            "width": 96,
+            "editable": false
+          },
+          {
+            "key": "role_name",
+            "name": "用户角色",
+            "type": "string",
+            "tableStyle": "badge",
+            "width": 136,
+            "editable": false
+          },
+          {
+            "key": "cust_code",
+            "name": "客户代码",
+            "type": "string",
+            "width": 110,
+            "editable": false
+          },
+          {
+            "key": "cust_name",
+            "name": "客户名称",
+            "type": "string",
+            "width": 120,
+            "editable": false
+          },
+          {
+            "key": "account_no",
+            "name": "授权资金账号",
+            "type": "string",
+            "width": 124
+          },
+          {
+            "key": "account_type",
+            "name": "授权账号类型",
+            "type": "enum",
+            "options": [
+              {
+                "value": -1,
+                "label": "未指定",
+                "tone": "gray"
+              },
+              {
+                "value": 0,
+                "label": "未知类型",
+                "tone": "blue"
+              },
+              {
+                "value": 1,
+                "label": "股票账号",
+                "tone": "blue"
+              },
+              {
+                "value": 2,
+                "label": "信用账号",
+                "tone": "amber"
+              },
+              {
+                "value": 3,
+                "label": "期权账号",
+                "tone": "purple"
+              }
+            ],
+            "default": 0,
+            "tableStyle": "badge",
+            "width": 108
+          },
+          {
+            "key": "state",
+            "name": "用户状态",
+            "type": "enum",
+            "options": [
+              {
+                "value": 1,
+                "label": "正常",
+                "tone": "green"
+              },
+              {
+                "value": 0,
+                "label": "禁用",
+                "tone": "gray"
+              }
+            ],
+            "default": 1,
+            "tableStyle": "badge",
+            "width": 84
+          },
+          {
+            "key": "auth_ip",
+            "name": "授权IP",
+            "type": "string",
+            "width": 112,
+            "inTable": false,
+            "editable": false
+          },
+          {
+            "key": "auth_mac",
+            "name": "授权MAC",
+            "type": "string",
+            "width": 150,
+            "inTable": false,
+            "editable": false
+          },
+          {
+            "key": "is_init_pass",
+            "name": "初始密码",
+            "type": "enum",
+            "options": [
+              {
+                "value": 1,
+                "label": "是",
+                "tone": "amber"
+              },
+              {
+                "value": 0,
+                "label": "否",
+                "tone": "green"
+              }
+            ],
+            "default": 0,
+            "tableStyle": "badge",
+            "width": 92,
+            "inTable": false
+          },
+          {
+            "key": "create_date",
+            "name": "创建日期",
+            "type": "datetime",
+            "editable": false,
+            "width": 180
+          },
+          {
+            "key": "update_time",
+            "name": "更新日期时间",
+            "type": "datetime",
+            "editable": false,
+            "width": 180
+          }
+        ]
+      }
+    },
+    "order": {
+      "group": "交易数据",
+      "icon": "下",
+      "canCreate": false,
+      "canEdit": false,
+      "canDelete": false,
+      "actions": [
+        "export"
+      ],
+      "api": {
+        "list": "/data/order",
+        "dateRange": true,
+        "dateField": "create_time",
+        "queryFields": [
+          "account_no",
+          "symbol"
+        ]
+      },
+      "schema": {
+        "name": "order",
+        "title": "下单委托",
+        "windowTitle": "下单委托",
+        "subtitle": "全账户委托流水与成交进度",
+        "recordLabel": "委托",
+        "displayField": "biz_order_id",
+        "searchFields": [
+          "account_no",
+          "symbol",
+          "security_name",
+          "biz_order_id",
+          "rej_msg"
+        ],
+        "filterFields": [
+          "side",
+          "order_status",
+          "order_type"
+        ],
+        "fields": [
+          {
+            "key": "id",
+            "name": "编号",
+            "type": "int",
+            "autoFill": "primaryKey",
+            "width": 72,
+            "editable": false
+          },
+          {
+            "key": "account_no",
+            "name": "资金账号",
+            "type": "string",
+            "width": 112
+          },
+          {
+            "key": "symbol",
+            "name": "证券代码",
+            "type": "string",
+            "width": 104
+          },
+          {
+            "key": "side",
+            "name": "交易方向",
+            "type": "enum",
+            "options": [
+              {
+                "value": 1,
+                "label": "普通买入",
+                "tone": "red"
+              },
+              {
+                "value": 2,
+                "label": "普通卖出",
+                "tone": "green"
+              },
+              {
+                "value": 3,
+                "label": "盘后定价买入",
+                "tone": "red"
+              },
+              {
+                "value": 4,
+                "label": "盘后定价卖出",
+                "tone": "green"
+              },
+              {
+                "value": 5,
+                "label": "担保品买入",
+                "tone": "red"
+              },
+              {
+                "value": 6,
+                "label": "担保品卖出",
+                "tone": "green"
+              },
+              {
+                "value": 7,
+                "label": "融资买入",
+                "tone": "red"
+              },
+              {
+                "value": 8,
+                "label": "融券卖出（预约券）",
+                "tone": "green"
+              },
+              {
+                "value": 9,
+                "label": "融券卖出（市场券）",
+                "tone": "green"
+              },
+              {
+                "value": 10,
+                "label": "买券还券（预约券）",
+                "tone": "amber"
+              },
+              {
+                "value": 11,
+                "label": "买券还券（市场券）",
+                "tone": "amber"
+              },
+              {
+                "value": 12,
+                "label": "现券还券（预约券）",
+                "tone": "blue"
+              },
+              {
+                "value": 13,
+                "label": "现券还券（市场券）",
+                "tone": "blue"
+              },
+              {
+                "value": 14,
+                "label": "卖券还款",
+                "tone": "amber"
+              },
+              {
+                "value": 15,
+                "label": "现金还款",
+                "tone": "gray"
+              },
+              {
+                "value": 16,
+                "label": "担保品划转",
+                "tone": "gray"
+              },
+              {
+                "value": 17,
+                "label": "买入开仓",
+                "tone": "red"
+              },
+              {
+                "value": 18,
+                "label": "买入平仓",
+                "tone": "amber"
+              },
+              {
+                "value": 19,
+                "label": "卖出开仓",
+                "tone": "green"
+              },
+              {
+                "value": 20,
+                "label": "买出平仓",
+                "tone": "amber"
+              },
+              {
+                "value": 21,
+                "label": "买入平今",
+                "tone": "red"
+              },
+              {
+                "value": 22,
+                "label": "买入平昨",
+                "tone": "red"
+              },
+              {
+                "value": 23,
+                "label": "卖出平今",
+                "tone": "green"
+              },
+              {
+                "value": 24,
+                "label": "卖出平昨",
+                "tone": "green"
+              },
+              {
+                "value": 25,
+                "label": "行权",
+                "tone": "purple"
+              },
+              {
+                "value": 65535,
+                "label": "其他",
+                "tone": "gray"
+              }
+            ],
+            "tableStyle": "badge",
+            "width": 124
+          },
+          {
+            "key": "order_type",
+            "name": "价格类型",
+            "type": "enum",
+            "options": [
+              {
+                "value": 1,
+                "label": "限价",
+                "tone": "blue"
+              },
+              {
+                "value": 2,
+                "label": "对手方最优价格",
+                "tone": "blue"
+              },
+              {
+                "value": 3,
+                "label": "本方最优价格",
+                "tone": "blue"
+              },
+              {
+                "value": 4,
+                "label": "最优五档即时成交剩余撤销",
+                "tone": "blue"
+              },
+              {
+                "value": 5,
+                "label": "最优五档即时成交剩余转限价",
+                "tone": "blue"
+              },
+              {
+                "value": 6,
+                "label": "即时成交剩余撤销_FAK",
+                "tone": "blue"
+              },
+              {
+                "value": 7,
+                "label": "全额成交或撤销委托_FOK",
+                "tone": "blue"
+              },
+              {
+                "value": 65535,
+                "label": "其他",
+                "tone": "gray"
+              }
+            ],
+            "tableStyle": "badge",
+            "width": 124
+          },
+          {
+            "key": "price",
+            "name": "委托价格",
+            "type": "double",
+            "decimals": 3,
+            "width": 96
+          },
+          {
+            "key": "volume",
+            "name": "委托数量",
+            "type": "int",
+            "width": 92
+          },
+          {
+            "key": "trade_price",
+            "name": "成交价格",
+            "type": "double",
+            "decimals": 3,
+            "width": 96
+          },
+          {
+            "key": "trade_volume",
+            "name": "成交数量",
+            "type": "int",
+            "width": 92
+          },
+          {
+            "key": "trade_amount",
+            "name": "成交金额",
+            "type": "double",
+            "tableStyle": "money",
+            "decimals": 2,
+            "width": 112
+          },
+          {
+            "key": "cancel_volume",
+            "name": "撤单数量",
+            "type": "int",
+            "width": 92
+          },
+          {
+            "key": "biz_order_id",
+            "name": "业务单号",
+            "type": "string",
+            "width": 124
+          },
+          {
+            "key": "order_status",
+            "name": "订单状态",
+            "type": "enum",
+            "options": [
+              {
+                "value": 0,
+                "label": "未报",
+                "tone": "gray"
+              },
+              {
+                "value": 1,
+                "label": "待报",
+                "tone": "amber"
+              },
+              {
+                "value": 2,
+                "label": "已报",
+                "tone": "blue"
+              },
+              {
+                "value": 3,
+                "label": "已报待撤",
+                "tone": "amber"
+              },
+              {
+                "value": 4,
+                "label": "部成待撤",
+                "tone": "amber"
+              },
+              {
+                "value": 5,
+                "label": "部分撤单",
+                "tone": "amber"
+              },
+              {
+                "value": 6,
+                "label": "全部撤单",
+                "tone": "gray"
+              },
+              {
+                "value": 7,
+                "label": "部分成交",
+                "tone": "blue"
+              },
+              {
+                "value": 8,
+                "label": "全部成交",
+                "tone": "green"
+              },
+              {
+                "value": 9,
+                "label": "废单",
+                "tone": "red"
+              }
+            ],
+            "tableStyle": "badge",
+            "width": 96
+          },
+          {
+            "key": "create_time",
+            "name": "委托日期时间",
+            "type": "datetime",
+            "width": 180,
+            "editable": false
+          },
+          {
+            "key": "update_time",
+            "name": "更新日期时间",
+            "type": "datetime",
+            "width": 180,
+            "editable": false
+          },
+          {
+            "key": "cancel_time",
+            "name": "撤单时间",
+            "type": "datetime",
+            "width": 180,
+            "editable": false
+          },
+          {
+            "key": "strategy_id",
+            "name": "策略编号",
+            "type": "int",
+            "width": 88
+          },
+          {
+            "key": "sub_account_id",
+            "name": "子账号",
+            "type": "int",
+            "width": 84
+          },
+          {
+            "key": "sys_order_id",
+            "name": "系统单号",
+            "type": "int",
+            "width": 100
+          },
+          {
+            "key": "rej_msg",
+            "name": "拒单说明",
+            "type": "string",
+            "width": 160
+          },
+          {
+            "key": "cl_order_id",
+            "name": "终端单号",
+            "type": "string",
+            "width": 160
+          },
+          {
+            "key": "security_name",
+            "name": "证券名称",
+            "type": "string",
+            "width": 110,
+            "inTable": false
+          }
+        ]
+      }
+    },
+    "cancel_order": {
+      "group": "交易数据",
+      "icon": "撤",
+      "canCreate": false,
+      "canEdit": false,
+      "canDelete": false,
+      "actions": [
+        "export"
+      ],
+      "api": {
+        "list": "/data/cancel_order",
+        "dateRange": true,
+        "dateField": "create_time",
+        "queryFields": [
+          "account_no",
+          "symbol"
+        ]
+      },
+      "schema": {
+        "name": "cancel_order",
+        "title": "撤单委托",
+        "windowTitle": "撤单委托",
+        "subtitle": "撤单指令流水与撤单状态",
+        "recordLabel": "撤单委托",
+        "displayField": "biz_order_id",
+        "searchFields": [
+          "account_no",
+          "biz_order_id",
+          "biz_order_id_2_cancel",
+          "cancel_msg"
+        ],
+        "filterFields": [
+          "order_status",
+          "strategy_type"
+        ],
+        "fields": [
+          {
+            "key": "id",
+            "name": "编号",
+            "type": "int",
+            "autoFill": "primaryKey",
+            "width": 72,
+            "editable": false
+          },
+          {
+            "key": "account_no",
+            "name": "资金账号",
+            "type": "string",
+            "width": 112
+          },
+          {
+            "key": "biz_order_id",
+            "name": "撤单单号",
+            "type": "string",
+            "width": 124
+          },
+          {
+            "key": "biz_order_id_2_cancel",
+            "name": "原始下单单号",
+            "type": "string",
+            "width": 132
+          },
+          {
+            "key": "create_time",
+            "name": "委托日期时间",
+            "type": "datetime",
+            "width": 180,
+            "editable": false
+          },
+          {
+            "key": "update_time",
+            "name": "更新日期时间",
+            "type": "datetime",
+            "width": 180,
+            "editable": false
+          },
+          {
+            "key": "order_status",
+            "name": "撤单状态",
+            "type": "enum",
+            "options": [
+              {
+                "value": 0,
+                "label": "未报",
+                "tone": "gray"
+              },
+              {
+                "value": 1,
+                "label": "待报",
+                "tone": "amber"
+              },
+              {
+                "value": 2,
+                "label": "已报",
+                "tone": "blue"
+              },
+              {
+                "value": 3,
+                "label": "已报待撤",
+                "tone": "amber"
+              },
+              {
+                "value": 4,
+                "label": "部成待撤",
+                "tone": "amber"
+              },
+              {
+                "value": 5,
+                "label": "部分撤单",
+                "tone": "amber"
+              },
+              {
+                "value": 6,
+                "label": "全部撤单",
+                "tone": "gray"
+              },
+              {
+                "value": 7,
+                "label": "部分成交",
+                "tone": "blue"
+              },
+              {
+                "value": 8,
+                "label": "全部成交",
+                "tone": "green"
+              },
+              {
+                "value": 9,
+                "label": "废单",
+                "tone": "red"
+              }
+            ],
+            "tableStyle": "badge",
+            "width": 96
+          },
+          {
+            "key": "cancel_msg",
+            "name": "撤单消息",
+            "type": "string",
+            "width": 180
+          },
+          {
+            "key": "strategy_id",
+            "name": "策略编号",
+            "type": "int",
+            "width": 88
+          },
+          {
+            "key": "strategy_type",
+            "name": "策略类型",
+            "type": "int",
+            "width": 92
+          },
+          {
+            "key": "sub_account_id",
+            "name": "策略子账号",
+            "type": "int",
+            "width": 100
+          },
+          {
+            "key": "sys_order_id",
+            "name": "系统单号",
+            "type": "int",
+            "width": 100
+          },
+          {
+            "key": "cl_order_id",
+            "name": "终端单号",
+            "type": "string",
+            "width": 160
+          },
+          {
+            "key": "sys_order_id_2_cancel",
+            "name": "原始系统单号",
+            "type": "int",
+            "width": 110,
+            "inTable": false
+          }
+        ]
+      }
+    },
+    "position": {
+      "group": "交易数据",
+      "icon": "账",
+      "canCreate": false,
+      "canEdit": false,
+      "canDelete": false,
+      "actions": [
+        "export"
+      ],
+      "api": {
+        "list": "/data/position",
+        "queryFields": [
+          "symbol",
+          "account_no",
+          "id"
+        ]
+      },
+      "schema": {
+        "name": "position",
+        "title": "账户持仓",
+        "windowTitle": "账户持仓",
+        "subtitle": "策略子账号持仓、成本与盈亏",
+        "recordLabel": "持仓",
+        "displayField": "symbol",
+        "searchFields": [
+          "account_no",
+          "symbol",
+          "security_name",
+          "name"
+        ],
+        "filterFields": [
+          "pos_side"
+        ],
+        "fields": [
+          {
+            "key": "id",
+            "name": "编号",
+            "type": "int",
+            "autoFill": "primaryKey",
+            "width": 72,
+            "editable": false
+          },
+          {
+            "key": "account_no",
+            "name": "资金账号",
+            "type": "string",
+            "width": 112
+          },
+          {
+            "key": "strategy_id",
+            "name": "策略ID",
+            "type": "int",
+            "width": 84
+          },
+          {
+            "key": "sub_account_id",
+            "name": "策略账号",
+            "type": "int",
+            "width": 92
+          },
+          {
+            "key": "symbol",
+            "name": "证券代码",
+            "type": "string",
+            "width": 104
+          },
+          {
+            "key": "total_pos",
+            "name": "总持仓量",
+            "type": "int",
+            "width": 96
+          },
+          {
+            "key": "total_avail",
+            "name": "可用数量",
+            "type": "int",
+            "width": 92
+          },
+          {
+            "key": "total_frozen",
+            "name": "总冻结数",
+            "type": "int",
+            "width": 92
+          },
+          {
+            "key": "onway_vol",
+            "name": "在途数量",
+            "type": "int",
+            "width": 88
+          },
+          {
+            "key": "avrg_price",
+            "name": "持仓均价",
+            "type": "double",
+            "decimals": 3,
+            "width": 96
+          },
+          {
+            "key": "amount",
+            "name": "持仓市值",
+            "type": "double",
+            "tableStyle": "money",
+            "decimals": 2,
+            "width": 112
+          },
+          {
+            "key": "cost",
+            "name": "持仓成本",
+            "type": "double",
+            "tableStyle": "money",
+            "decimals": 2,
+            "width": 112
+          },
+          {
+            "key": "last_price",
+            "name": "最新价",
+            "type": "double",
+            "decimals": 3,
+            "width": 88
+          },
+          {
+            "key": "day_pnl",
+            "name": "当日盈亏",
+            "type": "double",
+            "tableStyle": "pnl",
+            "decimals": 2,
+            "width": 104
+          },
+          {
+            "key": "float_pnl",
+            "name": "浮动盈亏",
+            "type": "double",
+            "tableStyle": "pnl",
+            "decimals": 2,
+            "width": 104
+          },
+          {
+            "key": "cum_pnl",
+            "name": "累计盈亏",
+            "type": "double",
+            "tableStyle": "pnl",
+            "decimals": 2,
+            "width": 104
+          },
+          {
+            "key": "pos_side",
+            "name": "持仓方向",
+            "type": "enum",
+            "options": [
+              {
+                "value": 0,
+                "label": "未知",
+                "tone": "gray"
+              },
+              {
+                "value": 1,
+                "label": "多仓",
+                "tone": "red"
+              },
+              {
+                "value": 2,
+                "label": "空仓",
+                "tone": "green"
+              }
+            ],
+            "default": 1,
+            "tableStyle": "badge",
+            "width": 88
+          },
+          {
+            "key": "create_time",
+            "name": "创建日期",
+            "type": "datetime",
+            "editable": false,
+            "width": 180
+          },
+          {
+            "key": "update_time",
+            "name": "更新日期时间",
+            "type": "datetime",
+            "editable": false,
+            "width": 180
+          },
+          {
+            "key": "security_name",
+            "name": "证券名称",
+            "type": "string",
+            "width": 110,
+            "inTable": false
+          },
+          {
+            "key": "name",
+            "name": "账号名称",
+            "type": "string",
+            "width": 110,
+            "inTable": false
+          }
+        ]
+      }
+    },
+    "execution": {
+      "group": "交易数据",
+      "icon": "成",
+      "canCreate": false,
+      "canEdit": false,
+      "canDelete": false,
+      "actions": [
+        "export"
+      ],
+      "api": {
+        "list": "/data/execution",
+        "dateRange": true,
+        "dateField": "exec_time",
+        "queryFields": [
+          "account_no",
+          "symbol"
+        ]
+      },
+      "schema": {
+        "name": "execution",
+        "title": "成交回报",
+        "windowTitle": "成交回报",
+        "subtitle": "逐笔成交明细与成交金额",
+        "recordLabel": "成交回报",
+        "displayField": "exec_id",
+        "searchFields": [
+          "account_no",
+          "symbol",
+          "security_name",
+          "exec_id",
+          "biz_order_id"
+        ],
+        "filterFields": [
+          "order_side",
+          "exec_type"
+        ],
+        "fields": [
+          {
+            "key": "id",
+            "name": "编号",
+            "type": "int",
+            "autoFill": "primaryKey",
+            "width": 72,
+            "editable": false
+          },
+          {
+            "key": "exec_id",
+            "name": "成交编号",
+            "type": "string",
+            "width": 190
+          },
+          {
+            "key": "account_no",
+            "name": "资金账号",
+            "type": "string",
+            "width": 112
+          },
+          {
+            "key": "symbol",
+            "name": "证券代码",
+            "type": "string",
+            "width": 104
+          },
+          {
+            "key": "order_side",
+            "name": "交易指令",
+            "type": "enum",
+            "options": [
+              {
+                "value": 1,
+                "label": "普通买入",
+                "tone": "red"
+              },
+              {
+                "value": 2,
+                "label": "普通卖出",
+                "tone": "green"
+              },
+              {
+                "value": 3,
+                "label": "盘后定价买入",
+                "tone": "red"
+              },
+              {
+                "value": 4,
+                "label": "盘后定价卖出",
+                "tone": "green"
+              },
+              {
+                "value": 5,
+                "label": "担保品买入",
+                "tone": "red"
+              },
+              {
+                "value": 6,
+                "label": "担保品卖出",
+                "tone": "green"
+              },
+              {
+                "value": 7,
+                "label": "融资买入",
+                "tone": "red"
+              },
+              {
+                "value": 8,
+                "label": "融券卖出（预约券）",
+                "tone": "green"
+              },
+              {
+                "value": 9,
+                "label": "融券卖出（市场券）",
+                "tone": "green"
+              },
+              {
+                "value": 10,
+                "label": "买券还券（预约券）",
+                "tone": "amber"
+              },
+              {
+                "value": 11,
+                "label": "买券还券（市场券）",
+                "tone": "amber"
+              },
+              {
+                "value": 12,
+                "label": "现券还券（预约券）",
+                "tone": "blue"
+              },
+              {
+                "value": 13,
+                "label": "现券还券（市场券）",
+                "tone": "blue"
+              },
+              {
+                "value": 14,
+                "label": "卖券还款",
+                "tone": "amber"
+              },
+              {
+                "value": 15,
+                "label": "现金还款",
+                "tone": "gray"
+              },
+              {
+                "value": 16,
+                "label": "担保品划转",
+                "tone": "gray"
+              },
+              {
+                "value": 17,
+                "label": "买入开仓",
+                "tone": "red"
+              },
+              {
+                "value": 18,
+                "label": "买入平仓",
+                "tone": "amber"
+              },
+              {
+                "value": 19,
+                "label": "卖出开仓",
+                "tone": "green"
+              },
+              {
+                "value": 20,
+                "label": "买出平仓",
+                "tone": "amber"
+              },
+              {
+                "value": 21,
+                "label": "买入平今",
+                "tone": "red"
+              },
+              {
+                "value": 22,
+                "label": "买入平昨",
+                "tone": "red"
+              },
+              {
+                "value": 23,
+                "label": "卖出平今",
+                "tone": "green"
+              },
+              {
+                "value": 24,
+                "label": "卖出平昨",
+                "tone": "green"
+              },
+              {
+                "value": 25,
+                "label": "行权",
+                "tone": "purple"
+              },
+              {
+                "value": 65535,
+                "label": "其他",
+                "tone": "gray"
+              }
+            ],
+            "tableStyle": "badge",
+            "width": 124
+          },
+          {
+            "key": "exec_price",
+            "name": "成交价格",
+            "type": "double",
+            "decimals": 3,
+            "width": 96
+          },
+          {
+            "key": "exec_volume",
+            "name": "成交数量",
+            "type": "int",
+            "width": 92
+          },
+          {
+            "key": "exec_amount",
+            "name": "成交金额",
+            "type": "double",
+            "tableStyle": "money",
+            "decimals": 2,
+            "width": 112
+          },
+          {
+            "key": "exec_type",
+            "name": "成交类型",
+            "type": "enum",
+            "options": [
+              {
+                "value": 1,
+                "label": "已成交",
+                "tone": "green"
+              },
+              {
+                "value": 2,
+                "label": "废单",
+                "tone": "red"
+              },
+              {
+                "value": 3,
+                "label": "撤单成交",
+                "tone": "amber"
+              }
+            ],
+            "tableStyle": "badge",
+            "width": 96
+          },
+          {
+            "key": "cl_order_id",
+            "name": "终端单号",
+            "type": "string",
+            "width": 160
+          },
+          {
+            "key": "sys_order_id",
+            "name": "系统单号",
+            "type": "int",
+            "width": 100
+          },
+          {
+            "key": "biz_order_id",
+            "name": "业务单号",
+            "type": "string",
+            "width": 130
+          },
+          {
+            "key": "exec_time",
+            "name": "成交时间",
+            "type": "datetime",
+            "width": 180,
+            "editable": false
+          },
+          {
+            "key": "strategy_id",
+            "name": "策略编号",
+            "type": "int",
+            "width": 88
+          },
+          {
+            "key": "sub_account_id",
+            "name": "子账号",
+            "type": "int",
+            "width": 84
+          },
+          {
+            "key": "client_id",
+            "name": "终端编码",
+            "type": "string",
+            "width": 160
+          },
+          {
+            "key": "security_name",
+            "name": "证券名称",
+            "type": "string",
+            "width": 110,
+            "inTable": false
+          },
+          {
+            "key": "pos_effect",
+            "name": "持仓效果",
+            "type": "int",
+            "width": 88,
+            "inTable": false
+          },
+          {
+            "key": "name",
+            "name": "账号名称",
+            "type": "string",
+            "width": 100,
+            "inTable": false
+          }
+        ]
+      }
+    },
+    "operator": {
+      "group": "运营管理",
+      "icon": "系",
+      "canCreate": true,
+      "canEdit": true,
+      "canDelete": true,
+      "actions": [
+        "reset_password",
+        "export"
+      ],
+      "api": {
+        "list": "/data/adminuser",
+        "queryFields": [
+          "username",
+          "name"
+        ],
+        "create": "/data/adminuser",
+        "update": "/data/adminuser",
+        "delete": "/data/adminuser",
+        "actions": {
+          "reset_password": {
+            "method": "PUT",
+            "path": "/data/adminuser",
+            "body": {
+              "id": "$id",
+              "username": "${username}",
+              "name": "${name}",
+              "auth_ip": "${auth_ip}",
+              "auth_mac": "${auth_mac}",
+              "state": "${state}",
+              "password": "$password"
+            }
+          }
+        }
+      },
+      "schema": {
+        "name": "operator",
+        "title": "系统管理人员",
+        "windowTitle": "系统管理人员",
+        "subtitle": "OMC 管理端账号与登录终端授权",
+        "recordLabel": "管理员",
+        "displayField": "username",
+        "searchFields": [
+          "username",
+          "name"
+        ],
+        "filterFields": [
+          "state"
+        ],
+        "fields": [
+          {
+            "key": "id",
+            "name": "编号",
+            "type": "int",
+            "autoFill": "primaryKey",
+            "width": 64,
+            "editable": false
+          },
+          {
+            "key": "username",
+            "name": "登录账号",
+            "type": "string",
+            "required": true,
+            "width": 116,
+            "inEdit": false
+          },
+          {
+            "key": "name",
+            "name": "用户姓名",
+            "type": "string",
+            "required": true,
+            "width": 96,
+            "pattern": "^[一-龥a-zA-Z0-9·]{2,32}$",
+            "patternHint": "2-32位中文、字母、数字或间隔号"
+          },
+          {
+            "key": "password",
+            "name": "用户密码",
+            "type": "string",
+            "tableStyle": "masked",
+            "default": "",
+            "placeholder": "留空表示不修改"
+          },
+          {
+            "key": "auth_ip",
+            "name": "授权IP",
+            "type": "string",
+            "width": 112,
+            "pattern": "^(\\*|(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)(\\.(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)){3}(;(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)(\\.(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)){3})*)$",
+            "patternHint": "IPv4地址，多个以分号分隔，或填 * 表示不限",
+            "placeholder": "如：10.0.1.255;172.16.97.125",
+            "required": true
+          },
+          {
+            "key": "auth_mac",
+            "name": "授权MAC",
+            "type": "string",
+            "width": 150,
+            "pattern": "^(\\*|([0-9A-F]{2}-){5}[0-9A-F]{2}(;([0-9A-F]{2}-){5}[0-9A-F]{2})*)$",
+            "patternHint": "大写MAC地址（AA-BB-CC-DD-EE-FF），多个以分号分隔，或填 * 表示不限",
+            "placeholder": "如：A0-B1-C2-DE-34-FB;00-15-5D-D2-6C-CB",
+            "required": true
+          },
+          {
+            "key": "state",
+            "name": "用户状态",
+            "type": "enum",
+            "options": [
+              {
+                "value": 1,
+                "label": "正常",
+                "tone": "green"
+              },
+              {
+                "value": 0,
+                "label": "禁用",
+                "tone": "gray"
+              }
+            ],
+            "default": 1,
+            "tableStyle": "badge",
+            "width": 84
+          },
+          {
+            "key": "create_date",
+            "name": "创建日期",
+            "type": "datetime",
+            "editable": false,
+            "width": 180
+          },
+          {
+            "key": "update_time",
+            "name": "更新日期时间",
+            "type": "datetime",
+            "editable": false,
+            "width": 180
+          }
+        ]
+      }
+    },
+    "adminuser_role": {
+      "group": "运营管理",
+      "icon": "管",
+      "canCreate": true,
+      "canEdit": true,
+      "canDelete": true,
+      "actions": [
+        "permissions",
+        "export"
+      ],
+      "api": {
+        "list": "/data/admin_role",
+        "queryFields": [],
+        "create": "/data/admin_role",
+        "update": "/data/admin_role",
+        "delete": "/data/admin_role",
+        "actions": {
+          "permissions": {
+            "method": "PUT",
+            "path": "/data/role_permission",
+            "specialUpdate": "role_permission",
+            "body": {
+              "role_id": "$id",
+              "permission_id_list": "$permission_id_list"
+            }
+          }
+        }
+      },
+      "schema": {
+        "name": "adminuser_role",
+        "title": "管理员角色",
+        "windowTitle": "管理员角色",
+        "subtitle": "管理端角色与功能权限配置",
+        "recordLabel": "角色",
+        "displayField": "name",
+        "searchFields": [
+          "name",
+          "info"
+        ],
+        "filterFields": [
+          "state"
+        ],
+        "fields": [
+          {
+            "key": "id",
+            "name": "角色编号",
+            "type": "int",
+            "autoFill": "primaryKey",
+            "width": 64,
+            "editable": false
+          },
+          {
+            "key": "name",
+            "name": "角色名称",
+            "type": "string",
+            "required": true,
+            "width": 148,
+            "placeholder": "请输入角色名称"
+          },
+          {
+            "key": "info",
+            "name": "角色描述",
+            "type": "string",
+            "width": 220,
+            "placeholder": "角色职责说明"
+          },
+          {
+            "key": "state",
+            "name": "角色状态",
+            "type": "enum",
+            "options": [
+              {
+                "value": 1,
+                "label": "启用",
+                "tone": "green"
+              },
+              {
+                "value": 0,
+                "label": "停用",
+                "tone": "gray"
+              }
+            ],
+            "default": 1,
+            "tableStyle": "badge",
+            "width": 88
+          },
+          {
+            "key": "permission_ids",
+            "name": "权限编号",
+            "type": "string",
+            "editable": true,
+            "inTable": false,
+            "default": "",
+            "placeholder": "通过「权限配置」维护，逗号分隔的权限编号",
+            "inCreate": false,
+            "inEdit": false
+          },
+          {
+            "key": "create_time",
+            "name": "创建时间",
+            "type": "datetime",
+            "editable": false,
+            "width": 180,
+            "inTable": false
+          },
+          {
+            "key": "update_time",
+            "name": "更新日期时间",
+            "type": "datetime",
+            "editable": false,
+            "width": 180,
+            "inTable": false
+          }
+        ]
+      }
+    },
+    "tradeuser_role": {
+      "group": "运营管理",
+      "icon": "交",
+      "canCreate": true,
+      "canEdit": true,
+      "canDelete": true,
+      "actions": [
+        "permissions",
+        "export"
+      ],
+      "api": {
+        "list": "/data/trader_role",
+        "queryFields": [],
+        "create": "/data/trader_role",
+        "update": "/data/trader_role",
+        "delete": "/data/trader_role",
+        "actions": {
+          "permissions": {
+            "method": "PUT",
+            "path": "/data/role_permission",
+            "specialUpdate": "role_permission",
+            "body": {
+              "role_id": "$id",
+              "permission_id_list": "$permission_id_list"
+            }
+          }
+        }
+      },
+      "schema": {
+        "name": "tradeuser_role",
+        "title": "交易员角色",
+        "windowTitle": "交易员角色",
+        "subtitle": "交易员角色与交易权限配置",
+        "recordLabel": "角色",
+        "displayField": "name",
+        "searchFields": [
+          "name",
+          "info"
+        ],
+        "filterFields": [
+          "state"
+        ],
+        "fields": [
+          {
+            "key": "id",
+            "name": "角色编号",
+            "type": "int",
+            "autoFill": "primaryKey",
+            "width": 64,
+            "editable": false
+          },
+          {
+            "key": "name",
+            "name": "角色名称",
+            "type": "string",
+            "required": true,
+            "width": 148,
+            "placeholder": "请输入角色名称"
+          },
+          {
+            "key": "info",
+            "name": "角色描述",
+            "type": "string",
+            "width": 220,
+            "placeholder": "角色职责说明"
+          },
+          {
+            "key": "state",
+            "name": "角色状态",
+            "type": "enum",
+            "options": [
+              {
+                "value": 1,
+                "label": "启用",
+                "tone": "green"
+              },
+              {
+                "value": 0,
+                "label": "停用",
+                "tone": "gray"
+              }
+            ],
+            "default": 1,
+            "tableStyle": "badge",
+            "width": 88
+          },
+          {
+            "key": "permission_ids",
+            "name": "权限编号",
+            "type": "string",
+            "editable": true,
+            "inTable": false,
+            "default": "",
+            "placeholder": "通过「权限配置」维护，逗号分隔的权限编号",
+            "inCreate": false,
+            "inEdit": false
+          },
+          {
+            "key": "create_time",
+            "name": "创建时间",
+            "type": "datetime",
+            "editable": false,
+            "width": 180,
+            "inTable": false
+          },
+          {
+            "key": "update_time",
+            "name": "更新日期时间",
+            "type": "datetime",
+            "editable": false,
+            "width": 180,
+            "inTable": false
+          }
+        ]
+      }
+    },
+    "agreement": {
+      "group": "合规风控",
+      "icon": "协",
+      "canCreate": true,
+      "canEdit": true,
+      "canDelete": true,
+      "actions": [
+        "export"
+      ],
+      "api": {
+        "list": "/data/agreement",
+        "queryFields": [
+          "agreement_type"
+        ],
+        "create": "/data/agreement",
+        "update": "/data/agreement",
+        "delete": "/data/agreement"
+      },
+      "schema": {
+        "name": "agreement",
+        "title": "协议管理",
+        "windowTitle": "协议管理",
+        "subtitle": "用户协议版本、类型与协议正文",
+        "recordLabel": "协议",
+        "displayField": "",
+        "searchFields": [],
+        "filterFields": [
+          "agreement_type",
+          "state"
+        ],
+        "fields": [
+          {
+            "key": "id",
+            "name": "记录编号",
+            "type": "int",
+            "autoFill": "primaryKey",
+            "width": 76,
+            "editable": false
+          },
+          {
+            "key": "agreement_type",
+            "name": "协议类型",
+            "type": "enum",
+            "options": [
+              {
+                "value": 0,
+                "label": "未知",
+                "tone": "gray"
+              },
+              {
+                "value": 1,
+                "label": "条件单",
+                "tone": "blue"
+              }
+            ],
+            "default": 1,
+            "tableStyle": "badge",
+            "width": 100
+          },
+          {
+            "key": "agreement_version",
+            "name": "协议版本",
+            "type": "int",
+            "default": 0,
+            "width": 96,
+            "inCreate": false,
+            "inEdit": false
+          },
+          {
+            "key": "state",
+            "name": "协议状态",
+            "type": "enum",
+            "options": [
+              {
+                "value": 0,
+                "label": "作废",
+                "tone": "gray"
+              },
+              {
+                "value": 1,
+                "label": "有效",
+                "tone": "green"
+              }
+            ],
+            "default": 1,
+            "tableStyle": "badge",
+            "width": 88
+          },
+          {
+            "key": "agreement_content",
+            "name": "用户协议内容",
+            "type": "string",
+            "multiline": true,
+            "width": 220,
+            "placeholder": "支持 HTML 富文本协议正文"
+          }
+        ]
+      }
+    },
+    "sec_type_info": {
+      "group": "系统运维",
+      "icon": "证",
+      "canCreate": false,
+      "canEdit": false,
+      "canDelete": false,
+      "actions": [
+        "export"
+      ],
+      "api": {
+        "list": "/data/sec_type_info",
+        "queryFields": []
+      },
+      "schema": {
+        "name": "sec_type_info",
+        "title": "证券板块交易规则",
+        "windowTitle": "证券板块交易规则",
+        "subtitle": "按交易所与证券类型定义的价格精度、手数与限价参数",
+        "recordLabel": "板块规则",
+        "displayField": "security_type_name",
+        "searchFields": [
+          "security_type_name",
+          "ticker_prefix"
+        ],
+        "filterFields": [
+          "exchange_id",
+          "trade_mode"
+        ],
+        "fields": [
+          {
+            "key": "id",
+            "name": "编号",
+            "type": "int",
+            "autoFill": "primaryKey",
+            "width": 64,
+            "editable": false
+          },
+          {
+            "key": "exchange_id",
+            "name": "交易所",
+            "type": "enum",
+            "options": [
+              {
+                "value": 1,
+                "label": "深交所",
+                "tone": "blue"
+              },
+              {
+                "value": 2,
+                "label": "上交所",
+                "tone": "amber"
+              },
+              {
+                "value": 3,
+                "label": "北交所",
+                "tone": "purple"
+              }
+            ],
+            "default": 1,
+            "tableStyle": "badge",
+            "width": 88
+          },
+          {
+            "key": "security_major_type",
+            "name": "证券大类",
+            "type": "int",
+            "width": 92
+          },
+          {
+            "key": "security_type",
+            "name": "证券类型",
+            "type": "int",
+            "width": 92
+          },
+          {
+            "key": "security_type_name",
+            "name": "证券类型名称",
+            "type": "string",
+            "width": 140
+          },
+          {
+            "key": "trade_mode",
+            "name": "交易模式",
+            "type": "enum",
+            "options": [
+              {
+                "value": 0,
+                "label": "T+0",
+                "tone": "amber"
+              },
+              {
+                "value": 1,
+                "label": "T+1",
+                "tone": "blue"
+              }
+            ],
+            "default": 1,
+            "tableStyle": "badge",
+            "width": 84
+          },
+          {
+            "key": "price_decimals",
+            "name": "价格精度",
+            "type": "int",
+            "default": 2,
+            "width": 92
+          },
+          {
+            "key": "min_change_point",
+            "name": "最小变动单位",
+            "type": "int",
+            "width": 110
+          },
+          {
+            "key": "price_tick",
+            "name": "价格变动步长",
+            "type": "double",
+            "decimals": 3,
+            "default": 0.01,
+            "width": 108
+          },
+          {
+            "key": "lot_size",
+            "name": "每手数量",
+            "type": "int",
+            "default": 100,
+            "width": 92
+          },
+          {
+            "key": "ticker_prefix",
+            "name": "代码前缀",
+            "type": "string",
+            "width": 96
+          },
+          {
+            "key": "upper_limit_rate",
+            "name": "涨停限幅",
+            "type": "double",
+            "decimals": 2,
+            "width": 96
+          },
+          {
+            "key": "lower_limit_rate",
+            "name": "跌停限幅",
+            "type": "double",
+            "decimals": 2,
+            "width": 96
+          },
+          {
+            "key": "multiple",
+            "name": "合约乘数",
+            "type": "double",
+            "decimals": 2,
+            "width": 96
+          },
+          {
+            "key": "limit_ask_qty_dn_limit",
+            "name": "限价卖出最小量",
+            "type": "int"
+          },
+          {
+            "key": "limit_ask_qty_unit",
+            "name": "限价卖出单位",
+            "type": "int"
+          },
+          {
+            "key": "limit_ask_qty_up_limit",
+            "name": "限价卖出最大量",
+            "type": "int"
+          },
+          {
+            "key": "limit_bid_qty_dn_limit",
+            "name": "限价买入最小量",
+            "type": "int"
+          },
+          {
+            "key": "limit_bid_qty_unit",
+            "name": "限价买入单位",
+            "type": "int"
+          },
+          {
+            "key": "limit_bid_qty_up_limit",
+            "name": "限价买入最大量",
+            "type": "int"
+          },
+          {
+            "key": "market_ask_qty_dn_limit",
+            "name": "市价卖出最小量",
+            "type": "int"
+          },
+          {
+            "key": "market_ask_qty_unit",
+            "name": "市价卖出单位",
+            "type": "int"
+          },
+          {
+            "key": "market_ask_qty_up_limit",
+            "name": "市价卖出最大量",
+            "type": "int"
+          },
+          {
+            "key": "market_bid_qty_dn_limit",
+            "name": "市价买入最小量",
+            "type": "int"
+          },
+          {
+            "key": "market_bid_qty_unit",
+            "name": "市价买入单位",
+            "type": "int"
+          },
+          {
+            "key": "market_bid_qty_up_limit",
+            "name": "市价买入最大量",
+            "type": "int"
+          }
+        ]
+      }
+    },
+    "sec_info": {
+      "group": "系统运维",
+      "icon": "证",
+      "canCreate": false,
+      "canEdit": false,
+      "canDelete": false,
+      "actions": [
+        "export"
+      ],
+      "api": {
+        "list": "/data/sec_info",
+        "queryFields": [
+          "stock_code"
+        ],
+        "requireFilter": true
+      },
+      "schema": {
+        "name": "sec_info",
+        "title": "证券交易规则",
+        "windowTitle": "证券交易规则",
+        "subtitle": "逐只证券的交易参数与限价规则",
+        "recordLabel": "证券规则",
+        "displayField": "security_code",
+        "searchFields": [
+          "security_code",
+          "security_name",
+          "sec_full_name"
+        ],
+        "filterFields": [
+          "exchange_id",
+          "trade_mode",
+          "is_suspended"
+        ],
+        "fields": [
+          {
+            "key": "id",
+            "name": "编号",
+            "type": "int",
+            "autoFill": "primaryKey",
+            "width": 64,
+            "editable": false
+          },
+          {
+            "key": "security_code",
+            "name": "证券代码",
+            "type": "string",
+            "required": true,
+            "width": 104
+          },
+          {
+            "key": "security_name",
+            "name": "证券名称",
+            "type": "string",
+            "required": true,
+            "width": 140
+          },
+          {
+            "key": "sec_full_name",
+            "name": "证券全称",
+            "type": "string",
+            "width": 260
+          },
+          {
+            "key": "sec_major_type",
+            "name": "证券大类",
+            "type": "int",
+            "width": 88
+          },
+          {
+            "key": "security_type",
+            "name": "证券类型",
+            "type": "int",
+            "width": 88
+          },
+          {
+            "key": "exchange_id",
+            "name": "交易所",
+            "type": "enum",
+            "options": [
+              {
+                "value": 1,
+                "label": "深交所",
+                "tone": "blue"
+              },
+              {
+                "value": 2,
+                "label": "上交所",
+                "tone": "amber"
+              },
+              {
+                "value": 3,
+                "label": "北交所",
+                "tone": "purple"
+              }
+            ],
+            "default": 1,
+            "tableStyle": "badge",
+            "width": 88
+          },
+          {
+            "key": "trade_mode",
+            "name": "交易模式",
+            "type": "enum",
+            "options": [
+              {
+                "value": 0,
+                "label": "T+0",
+                "tone": "amber"
+              },
+              {
+                "value": 1,
+                "label": "T+1",
+                "tone": "blue"
+              }
+            ],
+            "default": 1,
+            "tableStyle": "badge",
+            "width": 84
+          },
+          {
+            "key": "price_decimals",
+            "name": "价格小数位",
+            "type": "int",
+            "default": 2,
+            "width": 96
+          },
+          {
+            "key": "min_change_point",
+            "name": "最小变动单位",
+            "type": "int",
+            "width": 110
+          },
+          {
+            "key": "price_tick",
+            "name": "最小变动价位",
+            "type": "double",
+            "decimals": 3,
+            "default": 0.01,
+            "width": 108
+          },
+          {
+            "key": "lot_size",
+            "name": "每手数量",
+            "type": "int",
+            "default": 100,
+            "width": 88
+          },
+          {
+            "key": "upper_limit_rate",
+            "name": "涨停幅度",
+            "type": "double",
+            "decimals": 2,
+            "width": 96
+          },
+          {
+            "key": "lower_limit_rate",
+            "name": "跌停幅度",
+            "type": "double",
+            "decimals": 2,
+            "width": 96
+          },
+          {
+            "key": "is_suspended",
+            "name": "是否停牌",
+            "type": "bool",
+            "trueText": "停牌",
+            "falseText": "正常",
+            "default": false,
+            "width": 88
+          },
+          {
+            "key": "multiple",
+            "name": "合约乘数",
+            "type": "double",
+            "decimals": 2,
+            "width": 92
+          },
+          {
+            "key": "limit_ask_qty_dn_limit",
+            "name": "限价卖出最小量",
+            "type": "int"
+          },
+          {
+            "key": "limit_ask_qty_unit",
+            "name": "限价卖出单位",
+            "type": "int"
+          },
+          {
+            "key": "limit_ask_qty_up_limit",
+            "name": "限价卖出最大量",
+            "type": "int"
+          },
+          {
+            "key": "limit_bid_qty_dn_limit",
+            "name": "限价买入最小量",
+            "type": "int"
+          },
+          {
+            "key": "limit_bid_qty_unit",
+            "name": "限价买入单位",
+            "type": "int"
+          },
+          {
+            "key": "limit_bid_qty_up_limit",
+            "name": "限价买入最大量",
+            "type": "int"
+          },
+          {
+            "key": "market_ask_qty_dn_limit",
+            "name": "市价卖出最小量",
+            "type": "int"
+          },
+          {
+            "key": "market_ask_qty_unit",
+            "name": "市价卖出单位",
+            "type": "int"
+          },
+          {
+            "key": "market_ask_qty_up_limit",
+            "name": "市价卖出最大量",
+            "type": "int"
+          },
+          {
+            "key": "market_bid_qty_dn_limit",
+            "name": "市价买入最小量",
+            "type": "int"
+          },
+          {
+            "key": "market_bid_qty_unit",
+            "name": "市价买入单位",
+            "type": "int"
+          },
+          {
+            "key": "market_bid_qty_up_limit",
+            "name": "市价买入最大量",
+            "type": "int"
+          }
+        ]
+      }
+    },
+    "signlog": {
+      "group": "系统运维",
+      "icon": "登",
+      "canCreate": false,
+      "canEdit": false,
+      "canDelete": false,
+      "actions": [
+        "export"
+      ],
+      "api": {
+        "list": "/data/signlog",
+        "dateRange": true,
+        "dateField": "sign_time",
+        "queryFields": [
+          "account_no"
+        ]
+      },
+      "schema": {
+        "name": "signlog",
+        "title": "登录日志",
+        "windowTitle": "登录日志",
+        "subtitle": "交易终端登录审计记录",
+        "recordLabel": "日志",
+        "displayField": "account_no",
+        "searchFields": [
+          "account_no",
+          "client_name",
+          "client_info",
+          "sign_message",
+          "lan_ip"
+        ],
+        "filterFields": [
+          "account_type",
+          "sign_result"
+        ],
+        "fields": [
+          {
+            "key": "id",
+            "name": "编号",
+            "type": "int",
+            "autoFill": "primaryKey",
+            "width": 72,
+            "editable": false
+          },
+          {
+            "key": "account_no",
+            "name": "登录账号",
+            "type": "string",
+            "width": 116
+          },
+          {
+            "key": "account_type",
+            "name": "账号类型",
+            "type": "enum",
+            "options": [
+              {
+                "value": 1,
+                "label": "股票账号",
+                "tone": "blue"
+              },
+              {
+                "value": 2,
+                "label": "信用账号",
+                "tone": "amber"
+              },
+              {
+                "value": 3,
+                "label": "期权账号",
+                "tone": "purple"
+              }
+            ],
+            "default": 1,
+            "tableStyle": "badge",
+            "width": 96
+          },
+          {
+            "key": "sign_result",
+            "name": "结果",
+            "type": "enum",
+            "options": [
+              {
+                "value": 1,
+                "label": "成功",
+                "tone": "green"
+              },
+              {
+                "value": 0,
+                "label": "失败",
+                "tone": "red"
+              }
+            ],
+            "default": 1,
+            "tableStyle": "badge",
+            "width": 80
+          },
+          {
+            "key": "sign_message",
+            "name": "消息",
+            "type": "string",
+            "width": 260
+          },
+          {
+            "key": "sign_time",
+            "name": "登录时间",
+            "type": "datetime",
+            "width": 180,
+            "editable": false
+          },
+          {
+            "key": "lan_ip",
+            "name": "内网IP",
+            "type": "string",
+            "width": 124
+          },
+          {
+            "key": "wan_ip",
+            "name": "公网IP",
+            "type": "string",
+            "width": 124
+          },
+          {
+            "key": "mac_address",
+            "name": "MAC地址",
+            "type": "string",
+            "width": 150
+          },
+          {
+            "key": "client_name",
+            "name": "终端名称",
+            "type": "string",
+            "width": 104
+          },
+          {
+            "key": "client_info",
+            "name": "终端信息",
+            "type": "string",
+            "width": 170
+          },
+          {
+            "key": "client_num",
+            "name": "终端编号",
+            "type": "string",
+            "width": 170
+          },
+          {
+            "key": "mark",
+            "name": "扩展信息",
+            "type": "string",
+            "width": 120
+          }
+        ]
+      }
+    },
+    "config": {
+      "group": "系统运维",
+      "icon": "系",
+      "canCreate": true,
+      "canEdit": true,
+      "canDelete": true,
+      "actions": [],
+      "api": {
+        "list": "/data/config",
+        "queryFields": [
+          "module_name",
+          "instance_name"
+        ],
+        "create": "/data/config",
+        "update": "/data/config",
+        "delete": "/data/config"
+      },
+      "schema": {
+        "name": "config",
+        "title": "系统配置",
+        "windowTitle": "系统配置",
+        "subtitle": "各模块实例的运行参数配置项",
+        "recordLabel": "配置项",
+        "displayField": "config_item_name",
+        "searchFields": [
+          "module_name",
+          "instance_name",
+          "config_item_name",
+          "description"
+        ],
+        "filterFields": [
+          "module_name"
+        ],
+        "fields": [
+          {
+            "key": "id",
+            "name": "编号",
+            "type": "int",
+            "autoFill": "primaryKey",
+            "width": 64,
+            "editable": false
+          },
+          {
+            "key": "module_name",
+            "name": "模块名称",
+            "type": "string",
+            "required": true,
+            "width": 110,
+            "placeholder": "如：KCBP",
+            "inEdit": false
+          },
+          {
+            "key": "instance_name",
+            "name": "所属实例",
+            "type": "string",
+            "width": 130,
+            "placeholder": "如：stock_trade",
+            "inEdit": false
+          },
+          {
+            "key": "config_item_name",
+            "name": "配置项名称",
+            "type": "string",
+            "required": true,
+            "width": 150,
+            "placeholder": "如：enable"
+          },
+          {
+            "key": "config_item_value",
+            "name": "配置项值",
+            "type": "string",
+            "width": 170
+          },
+          {
+            "key": "description",
+            "name": "描述信息",
+            "type": "string",
+            "width": 200
+          }
+        ]
+      }
+    },
+    "trade_gateway": {
+      "group": "网关监控",
+      "icon": "交",
+      "canCreate": false,
+      "canEdit": false,
+      "canDelete": false,
+      "actions": [
+        "export"
+      ],
+      "api": {
+        "list": "/gateway/get_tradegateway_info",
+        "queryFields": [
+          "username"
+        ]
+      },
+      "schema": {
+        "name": "trade_gateway",
+        "title": "交易网关",
+        "windowTitle": "交易网关",
+        "subtitle": "交易网关会话在线状态、登录与消息丢弃统计",
+        "recordLabel": "交易网关会话",
+        "displayField": "username",
+        "searchFields": [
+          "username",
+          "client_term_id",
+          "mac_addr"
+        ],
+        "filterFields": [
+          "is_login",
+          "is_sess_lost"
+        ],
+        "fields": [
+          {
+            "key": "id",
+            "name": "编号",
+            "type": "int",
+            "autoFill": "primaryKey",
+            "width": 64,
+            "editable": false,
+            "inTable": false
+          },
+          {
+            "key": "username",
+            "name": "用户名",
+            "type": "string",
+            "width": 120
+          },
+          {
+            "key": "client_term_id",
+            "name": "终端编号",
+            "type": "string",
+            "width": 230
+          },
+          {
+            "key": "mac_addr",
+            "name": "终端MAC地址",
+            "type": "string",
+            "width": 150
+          },
+          {
+            "key": "is_login",
+            "name": "在线",
+            "type": "bool",
+            "trueText": "在线",
+            "falseText": "离线",
+            "default": false,
+            "width": 88
+          },
+          {
+            "key": "is_logout",
+            "name": "已下线",
+            "type": "bool",
+            "trueText": "是",
+            "falseText": "否",
+            "default": false,
+            "width": 88
+          },
+          {
+            "key": "is_sess_lost",
+            "name": "会话丢失",
+            "type": "bool",
+            "trueText": "是",
+            "falseText": "否",
+            "default": false,
+            "width": 96
+          },
+          {
+            "key": "is_sending_blocked",
+            "name": "发送阻塞",
+            "type": "bool",
+            "trueText": "是",
+            "falseText": "否",
+            "default": false,
+            "width": 96
+          },
+          {
+            "key": "is_kicked_out",
+            "name": "被踢出",
+            "type": "bool",
+            "trueText": "是",
+            "falseText": "否",
+            "default": false,
+            "width": 88
+          },
+          {
+            "key": "kicked_out_cnt",
+            "name": "被踢出次数",
+            "type": "int",
+            "width": 100
+          },
+          {
+            "key": "sess_lost_cnt",
+            "name": "会话丢失次数",
+            "type": "int",
+            "width": 108
+          },
+          {
+            "key": "login_cnt",
+            "name": "今日登录次数",
+            "type": "int",
+            "width": 108
+          },
+          {
+            "key": "pending_msg_q_len",
+            "name": "传输中消息数",
+            "type": "int",
+            "width": 110
+          },
+          {
+            "key": "accu_discarded_msg_cnt",
+            "name": "累计丢弃消息",
+            "type": "int",
+            "width": 118
+          },
+          {
+            "key": "sess_discarded_msg_cnt",
+            "name": "会话丢弃消息",
+            "type": "int",
+            "width": 118
+          },
+          {
+            "key": "last_login_time",
+            "name": "最后登录时间",
+            "type": "datetime",
+            "width": 180,
+            "editable": false
+          },
+          {
+            "key": "last_logout_time",
+            "name": "上次下线时间",
+            "type": "datetime",
+            "width": 180,
+            "editable": false
+          },
+          {
+            "key": "last_kicked_out_time",
+            "name": "上次被踢时间",
+            "type": "datetime",
+            "width": 180,
+            "editable": false
+          },
+          {
+            "key": "last_recv_msg_time",
+            "name": "最后接收消息",
+            "type": "datetime",
+            "width": 180,
+            "editable": false
+          },
+          {
+            "key": "last_sess_lost_time",
+            "name": "上次会话丢失",
+            "type": "datetime",
+            "width": 180,
+            "editable": false
+          }
+        ]
+      }
+    },
+    "market_gateway": {
+      "group": "网关监控",
+      "icon": "行",
+      "canCreate": false,
+      "canEdit": false,
+      "canDelete": false,
+      "actions": [
+        "export"
+      ],
+      "api": {
+        "list": "/gateway/get_marketgateway_info",
+        "queryFields": [
+          "username"
+        ]
+      },
+      "schema": {
+        "name": "market_gateway",
+        "title": "行情网关",
+        "windowTitle": "行情网关",
+        "subtitle": "行情网关会话在线状态与行情消息丢弃统计（仅监控，不接入行情 API）",
+        "recordLabel": "行情网关会话",
+        "displayField": "username",
+        "searchFields": [
+          "username",
+          "client_term_id",
+          "mac_addr"
+        ],
+        "filterFields": [
+          "is_login",
+          "is_sess_lost"
+        ],
+        "fields": [
+          {
+            "key": "id",
+            "name": "编号",
+            "type": "int",
+            "autoFill": "primaryKey",
+            "width": 64,
+            "editable": false,
+            "inTable": false
+          },
+          {
+            "key": "username",
+            "name": "用户名",
+            "type": "string",
+            "width": 120
+          },
+          {
+            "key": "client_term_id",
+            "name": "终端编号",
+            "type": "string",
+            "width": 230
+          },
+          {
+            "key": "mac_addr",
+            "name": "终端MAC地址",
+            "type": "string",
+            "width": 150
+          },
+          {
+            "key": "is_login",
+            "name": "在线",
+            "type": "bool",
+            "trueText": "在线",
+            "falseText": "离线",
+            "default": false,
+            "width": 88
+          },
+          {
+            "key": "is_logout",
+            "name": "已下线",
+            "type": "bool",
+            "trueText": "是",
+            "falseText": "否",
+            "default": false,
+            "width": 88
+          },
+          {
+            "key": "is_sess_lost",
+            "name": "会话丢失",
+            "type": "bool",
+            "trueText": "是",
+            "falseText": "否",
+            "default": false,
+            "width": 96
+          },
+          {
+            "key": "is_sending_blocked",
+            "name": "发送阻塞",
+            "type": "bool",
+            "trueText": "是",
+            "falseText": "否",
+            "default": false,
+            "width": 96
+          },
+          {
+            "key": "is_kicked_out",
+            "name": "被踢出",
+            "type": "bool",
+            "trueText": "是",
+            "falseText": "否",
+            "default": false,
+            "width": 88
+          },
+          {
+            "key": "kicked_out_cnt",
+            "name": "被踢出次数",
+            "type": "int",
+            "width": 100
+          },
+          {
+            "key": "sess_lost_cnt",
+            "name": "会话丢失次数",
+            "type": "int",
+            "width": 108
+          },
+          {
+            "key": "login_cnt",
+            "name": "今日登录次数",
+            "type": "int",
+            "width": 108
+          },
+          {
+            "key": "pending_msg_q_len",
+            "name": "待发送消息数",
+            "type": "int",
+            "width": 110
+          },
+          {
+            "key": "accu_discarded_md_msg_cnt",
+            "name": "累计丢弃行情消息",
+            "type": "int",
+            "width": 132
+          },
+          {
+            "key": "accu_discarded_msg_cnt",
+            "name": "累计丢弃消息",
+            "type": "int",
+            "width": 118
+          },
+          {
+            "key": "sess_discarded_md_msg_cnt",
+            "name": "会话丢弃行情消息",
+            "type": "int",
+            "width": 132
+          },
+          {
+            "key": "sess_discarded_msg_cnt",
+            "name": "会话丢弃消息",
+            "type": "int",
+            "width": 118
+          },
+          {
+            "key": "subscribed_symbols",
+            "name": "已订阅标的",
+            "type": "string",
+            "width": 160
+          },
+          {
+            "key": "last_login_time",
+            "name": "最后登录时间",
+            "type": "datetime",
+            "width": 180,
+            "editable": false
+          },
+          {
+            "key": "last_logout_time",
+            "name": "上次下线时间",
+            "type": "datetime",
+            "width": 180,
+            "editable": false
+          },
+          {
+            "key": "last_kicked_out_time",
+            "name": "上次被踢时间",
+            "type": "datetime",
+            "width": 180,
+            "editable": false
+          },
+          {
+            "key": "last_recv_msg_time",
+            "name": "最后接收消息",
+            "type": "datetime",
+            "width": 180,
+            "editable": false
+          },
+          {
+            "key": "last_sess_lost_time",
+            "name": "上次会话丢失",
+            "type": "datetime",
+            "width": 180,
+            "editable": false
+          }
+        ]
+      }
+    }
+  }
+}
