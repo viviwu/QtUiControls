@@ -118,14 +118,28 @@ int OmcStore::count(const QString &moduleKey)
 
 RecordPage OmcStore::queryPage(const QString &moduleKey, const RecordQuery &query)
 {
+    return queryPage(moduleKey, query, nullptr);
+}
+
+RecordPage OmcStore::queryPage(const QString &moduleKey, const RecordQuery &query, QString *error)
+{
     RecordPage page;
+    if (error)
+        error->clear();
     RecordRepository *repo = repository(moduleKey);
-    if (!repo)
+    if (!repo) {
+        if (error)
+            *error = lastError().isEmpty() ? QStringLiteral("模块数据加载失败") : lastError();
         return page;
-    QString error;
-    page = repo->queryPage(query, &error);
-    if (!error.isEmpty())
-        m_lastError = error;
+    }
+    QString localError;
+    page = repo->queryPage(query, &localError);
+    if (!localError.isEmpty()) {
+        m_lastError = localError;
+        m_errors.insert(moduleKey, localError);
+        if (error)
+            *error = localError;
+    }
     return page;
 }
 

@@ -49,6 +49,27 @@ bool RecordSchema::fromJson(const QJsonObject &json, RecordSchema *schema, QStri
             parsed.filterFields.append(key);
     }
 
+    const QJsonArray orderArray = json.value(QStringLiteral("tableOrder")).toArray();
+    for (const QJsonValue &value : orderArray) {
+        const QString key = value.toString().trimmed();
+        if (!key.isEmpty())
+            parsed.tableOrder.append(key);
+    }
+
+    const QJsonArray formOrderArray = json.value(QStringLiteral("formOrder")).toArray();
+    for (const QJsonValue &value : formOrderArray) {
+        const QString key = value.toString().trimmed();
+        if (!key.isEmpty())
+            parsed.formOrder.append(key);
+    }
+
+    const QJsonObject labelsObject = json.value(QStringLiteral("fieldLabels")).toObject();
+    for (auto it = labelsObject.constBegin(); it != labelsObject.constEnd(); ++it) {
+        const QString label = it.value().toString().trimmed();
+        if (!it.key().isEmpty() && !label.isEmpty())
+            parsed.fieldLabels.insert(it.key(), label);
+    }
+
     const QJsonArray fieldsArray = json.value(QStringLiteral("fields")).toArray();
     for (int i = 0; i < fieldsArray.size(); ++i) {
         const QJsonValue value = fieldsArray.at(i);
@@ -69,6 +90,8 @@ bool RecordSchema::fromJson(const QJsonObject &json, RecordSchema *schema, QStri
                 *error = QStringLiteral("字段 key 重复：%1").arg(field.key);
             return false;
         }
+        if (parsed.fieldLabels.contains(field.key))
+            field.name = parsed.fieldLabels.value(field.key);
         parsed.fields.append(field);
     }
 
@@ -227,6 +250,14 @@ int RecordSchema::fieldIndex(const QString &key) const
 QList<Field> RecordSchema::tableFields() const
 {
     QList<Field> result;
+    if (!tableOrder.isEmpty()) {
+        for (const QString &key : tableOrder) {
+            const int index = fieldIndex(key);
+            if (index >= 0)
+                result.append(fields.at(index));
+        }
+        return result;
+    }
     for (const Field &item : fields) {
         if (item.isTableVisible)
             result.append(item);
@@ -237,6 +268,23 @@ QList<Field> RecordSchema::tableFields() const
 QList<Field> RecordSchema::formFields(bool create) const
 {
     QList<Field> result;
+    if (!formOrder.isEmpty()) {
+        QList<Field> remaining;
+        for (const Field &item : fields) {
+            if (create ? item.isCreateVisible : item.isEditVisible)
+                remaining.append(item);
+        }
+        for (const QString &key : formOrder) {
+            for (int i = 0; i < remaining.size(); ++i) {
+                if (remaining.at(i).key == key) {
+                    result.append(remaining.takeAt(i));
+                    break;
+                }
+            }
+        }
+        result.append(remaining);
+        return result;
+    }
     for (const Field &item : fields) {
         if (create ? item.isCreateVisible : item.isEditVisible)
             result.append(item);

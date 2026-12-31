@@ -8,7 +8,7 @@
   "searchPlaceholder": "搜索姓名、电话、邮箱、公司…",
   "searchFields": [
     "name",
-    "gender",
+    "source",
     "phone",
     "email",
     "company",
@@ -48,15 +48,43 @@
       "key": "gender",
       "name": "性别",
       "type": "enum",
+      "default": 0,
+      "inTable": true,
+      "width": 68,
+      "options": [
+        {
+          "value": 0,
+          "label": "未知"
+        },
+        {
+          "value": 1,
+          "label": "男"
+        },
+        {
+          "value": 2,
+          "label": "女"
+        },
+        {
+          "value": 3,
+          "label": "其他"
+        }
+      ],
+      "tableStyle": "badge"
+    },
+    {
+      "key": "source",
+      "name": "来源",
+      "type": "optionstr",
       "default": "",
       "required": true,
       "inTable": true,
-      "width": 68,
-      "placeholder": "请选择性别",
+      "width": 96,
+      "placeholder": "请选择来源",
       "options": [
-        "男",
-        "女",
-        "其他"
+        "手动录入",
+        "名片扫描",
+        "批量导入",
+        "接口同步"
       ],
       "tableStyle": "badge"
     },

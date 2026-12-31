@@ -9,9 +9,12 @@
 #include "net/omc_api_client.h"
 #include "qu_switch.h"
 #include "view/site_manager_dialog.h"
+#include "view/omc_theme.h"
 
 #include <QAction>
 #include <QComboBox>
+#include <QGuiApplication>
+#include <QMenu>
 #include <QHBoxLayout>
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -24,14 +27,18 @@
 #include <QPainterPath>
 #include <QPushButton>
 #include <QSettings>
+#include <QStyleHints>
 #include <QTimer>
 #include <QVBoxLayout>
 
 namespace {
 
-constexpr int kWindowWidth = 920;
+constexpr int kWindowWidth = 1000;
 constexpr int kWindowHeight = 560;
-constexpr int kBrandWidth = 360;
+// 左侧品牌区 : 右侧表单区 = 0.618 : 0.382（黄金分割）
+constexpr double kBrandRatio = 0.618;
+constexpr int kBrandWidth = static_cast<int>(kWindowWidth * kBrandRatio);
+constexpr int kFormWidth = 320;
 
 QIcon makeEyeIcon(bool visible)
 {
@@ -40,7 +47,7 @@ QIcon makeEyeIcon(bool visible)
     pixmap.setDevicePixelRatio(2.0);
     QPainter painter(&pixmap);
     painter.setRenderHint(QPainter::Antialiasing, true);
-    QPen pen(QColor(QStringLiteral("#667085")), 1.5);
+    QPen pen(QColor(OmcTheme::color("textMuted")), 1.5);
     pen.setCapStyle(Qt::RoundCap);
     painter.setPen(pen);
     painter.setBrush(Qt::NoBrush);
@@ -49,10 +56,10 @@ QIcon makeEyeIcon(bool visible)
     eye.quadTo(9.0, 3.6, 14.0, 9.0);
     eye.quadTo(9.0, 14.4, 4.0, 9.0);
     painter.drawPath(eye);
-    painter.setBrush(QColor(QStringLiteral("#667085")));
+    painter.setBrush(QColor(OmcTheme::color("textMuted")));
     painter.drawEllipse(QPointF(9.0, 9.0), 1.9, 1.9);
     if (!visible) {
-        painter.setPen(QPen(QColor(QStringLiteral("#667085")), 1.5, Qt::SolidLine, Qt::RoundCap));
+        painter.setPen(QPen(QColor(OmcTheme::color("textMuted")), 1.5, Qt::SolidLine, Qt::RoundCap));
         painter.drawLine(QPointF(5.2, 13.2), QPointF(12.8, 4.8));
     }
     return QIcon(pixmap);
@@ -60,8 +67,7 @@ QIcon makeEyeIcon(bool visible)
 
 } // namespace
 
-LoginWindow::LoginWindow(const OmcConfig *config, OmcApiClient *client, bool offlineDefault,
-                         QWidget *parent)
+LoginWindow::LoginWindow(const OmcConfig *config, OmcApiClient *client, QWidget *parent)
     : QDialog(parent)
     , m_config(config)
     , m_client(client)
@@ -95,10 +101,6 @@ LoginWindow::LoginWindow(const OmcConfig *config, OmcApiClient *client, bool off
 
     const bool remember = settings.value(QStringLiteral("remember"), true).toBool();
     m_rememberSwitch->setChecked(remember);
-    const bool offline = offlineDefault
-        || settings.value(QStringLiteral("offlineMode"), false).toBool();
-    m_offlineSwitch->setChecked(offline);
-    updateModeHint();
     const QString lastIp = settings.value(QStringLiteral("lastSiteIp")).toString();
     refreshSites(lastIp);
     if (remember)
@@ -115,13 +117,14 @@ void LoginWindow::buildUi()
     brand->setAttribute(Qt::WA_TransparentForMouseEvents, true);
 
     auto *brandLayout = new QVBoxLayout(brand);
-    brandLayout->setContentsMargins(44, 52, 36, 40);
+    brandLayout->setContentsMargins(56, 56, 56, 44);
     brandLayout->setSpacing(0);
 
-    auto *logo = new QLabel(QStringLiteral("O"), brand);
+    auto *logo = new QLabel(brand);
     logo->setObjectName(QStringLiteral("loginLogo"));
-    logo->setFixedSize(56, 56);
+    logo->setFixedSize(199, 74);
     logo->setAlignment(Qt::AlignCenter);
+    logo->setPixmap(QPixmap(QStringLiteral(":/brand/csco-logo4.png")));
     logo->setAttribute(Qt::WA_TransparentForMouseEvents, true);
     brandLayout->addWidget(logo);
     brandLayout->addSpacing(26);
@@ -149,7 +152,7 @@ void LoginWindow::buildUi()
         label->setObjectName(QStringLiteral("loginFeature"));
         label->setAttribute(Qt::WA_TransparentForMouseEvents, true);
         brandLayout->addWidget(label);
-        brandLayout->addSpacing(12);
+        brandLayout->addSpacing(18);
     }
     brandLayout->addStretch(1);
 
@@ -164,16 +167,41 @@ void LoginWindow::buildUi()
     panel->setAttribute(Qt::WA_TranslucentBackground, true);
     panel->setGeometry(kBrandWidth, 0, kWindowWidth - kBrandWidth, kWindowHeight);
 
+    const int panelSideMargin = (kWindowWidth - kBrandWidth - kFormWidth) / 2;
     auto *panelLayout = new QVBoxLayout(panel);
-    panelLayout->setContentsMargins(52, 44, 52, 34);
+    panelLayout->setContentsMargins(panelSideMargin, 44, panelSideMargin, 34);
     panelLayout->setSpacing(0);
 
     auto *topRow = new QHBoxLayout;
     topRow->setContentsMargins(0, 0, 0, 0);
     topRow->addStretch(1);
+    auto *themeButton = new QPushButton(OmcTheme::themeButtonLabel(), panel);
+    themeButton->setObjectName(QStringLiteral("themeButton"));
+    themeButton->setCursor(Qt::PointingHandCursor);
+    themeButton->setAutoDefault(false);
+    auto updateThemeTip = [themeButton]() {
+        themeButton->setText(OmcTheme::themeButtonLabel());
+        themeButton->setToolTip(QStringLiteral("界面配色：%1 · 当前生效 %2")
+                                    .arg(OmcTheme::themeButtonLabel(),
+                                         OmcTheme::isDark() ? QStringLiteral("时尚黑")
+                                                            : QStringLiteral("典雅白")));
+    };
+    updateThemeTip();
+    connect(themeButton, &QPushButton::clicked, this, [themeButton, updateThemeTip]() {
+        auto *menu = themeButton->findChild<QMenu *>(QStringLiteral("themeMenu"));
+        if (!menu)
+            menu = OmcTheme::createThemeMenu(themeButton, updateThemeTip);
+        menu->exec(themeButton->mapToGlobal(QPoint(0, themeButton->height() + 4)));
+    });
+    if (QStyleHints *hints = QGuiApplication::styleHints()) {
+        connect(hints, &QStyleHints::colorSchemeChanged, this,
+                [updateThemeTip](Qt::ColorScheme) { updateThemeTip(); });
+    }
+    topRow->addWidget(themeButton);
+    topRow->addSpacing(6);
     auto *closeButton = new QPushButton(QStringLiteral("×"), panel);
     closeButton->setObjectName(QStringLiteral("loginClose"));
-    closeButton->setFixedSize(28, 28);
+    closeButton->setFixedWidth(28);
     closeButton->setCursor(Qt::PointingHandCursor);
     closeButton->setFlat(true);
     closeButton->setAutoDefault(false);
@@ -186,11 +214,11 @@ void LoginWindow::buildUi()
     panelLayout->addWidget(title);
     panelLayout->addSpacing(6);
 
-    auto *subtitle = new QLabel(QStringLiteral("请选择接入站点，并使用管理员账号登录运营运维管理端"), panel);
+    auto *subtitle = new QLabel(QStringLiteral("选择站点并使用管理员账号登录"), panel);
     subtitle->setObjectName(QStringLiteral("loginSubtitle"));
     subtitle->setWordWrap(true);
     panelLayout->addWidget(subtitle);
-    panelLayout->addSpacing(24);
+    panelLayout->addSpacing(22);
 
     auto *siteLabel = new QLabel(QStringLiteral("登录站点"), panel);
     siteLabel->setObjectName(QStringLiteral("loginLabel"));
@@ -202,17 +230,16 @@ void LoginWindow::buildUi()
     siteRow->setSpacing(8);
     m_siteCombo = new QComboBox(panel);
     m_siteCombo->setObjectName(QStringLiteral("loginCombo"));
-    m_siteCombo->setFixedHeight(40);
     m_siteCombo->setCursor(Qt::PointingHandCursor);
     auto *manageButton = new QPushButton(QStringLiteral("管理"), panel);
     manageButton->setObjectName(QStringLiteral("loginGhost"));
-    manageButton->setFixedSize(64, 40);
+    manageButton->setFixedWidth(64);
     manageButton->setCursor(Qt::PointingHandCursor);
     manageButton->setAutoDefault(false);
     siteRow->addWidget(m_siteCombo, 1);
     siteRow->addWidget(manageButton);
     panelLayout->addLayout(siteRow);
-    panelLayout->addSpacing(14);
+    panelLayout->addSpacing(12);
 
     auto *userLabel = new QLabel(QStringLiteral("登录账号"), panel);
     userLabel->setObjectName(QStringLiteral("loginLabel"));
@@ -220,11 +247,10 @@ void LoginWindow::buildUi()
     panelLayout->addSpacing(6);
     m_userEdit = new QLineEdit(panel);
     m_userEdit->setObjectName(QStringLiteral("loginEdit"));
-    m_userEdit->setFixedHeight(40);
     m_userEdit->setPlaceholderText(QStringLiteral("请输入管理员登录账号"));
     m_userEdit->setClearButtonEnabled(true);
     panelLayout->addWidget(m_userEdit);
-    panelLayout->addSpacing(14);
+    panelLayout->addSpacing(12);
 
     auto *passLabel = new QLabel(QStringLiteral("登录密码"), panel);
     passLabel->setObjectName(QStringLiteral("loginLabel"));
@@ -232,7 +258,6 @@ void LoginWindow::buildUi()
     panelLayout->addSpacing(6);
     m_passEdit = new QLineEdit(panel);
     m_passEdit->setObjectName(QStringLiteral("loginEdit"));
-    m_passEdit->setFixedHeight(40);
     m_passEdit->setPlaceholderText(QStringLiteral("请输入登录密码"));
     m_passEdit->setEchoMode(QLineEdit::Password);
     auto *eyeAction = m_passEdit->addAction(makeEyeIcon(false), QLineEdit::TrailingPosition);
@@ -243,7 +268,7 @@ void LoginWindow::buildUi()
         eyeAction->setIcon(makeEyeIcon(!plain));
     });
     panelLayout->addWidget(m_passEdit);
-    panelLayout->addSpacing(14);
+    panelLayout->addSpacing(12);
 
     auto *optionRow = new QHBoxLayout;
     optionRow->setContentsMargins(0, 0, 0, 0);
@@ -254,24 +279,19 @@ void LoginWindow::buildUi()
     rememberLabel->setObjectName(QStringLiteral("loginLabel"));
     optionRow->addWidget(m_rememberSwitch);
     optionRow->addWidget(rememberLabel);
-    optionRow->addSpacing(6);
-    m_offlineSwitch = new QUSwitch(false, panel);
-    m_offlineSwitch->setFixedSize(44, 26);
-    auto *offlineLabel = new QLabel(QStringLiteral("离线演示"), panel);
-    offlineLabel->setObjectName(QStringLiteral("loginLabel"));
-    offlineLabel->setToolTip(QStringLiteral("不连接站点接口，使用本地示例数据与演示账号"));
-    optionRow->addWidget(m_offlineSwitch);
-    optionRow->addWidget(offlineLabel);
     optionRow->addStretch(1);
-    m_demoLabel = new QLabel(panel);
-    m_demoLabel->setObjectName(QStringLiteral("loginVersion"));
-    optionRow->addWidget(m_demoLabel);
     panelLayout->addLayout(optionRow);
-    connect(m_offlineSwitch, &QUSwitch::toggled, this, [this](bool) {
-        updateModeHint();
-        clearError();
-    });
-    panelLayout->addSpacing(12);
+    panelLayout->addSpacing(4);
+
+    m_modeHintLabel = new QLabel(panel);
+    m_modeHintLabel->setObjectName(QStringLiteral("loginVersion"));
+#ifdef FAKE_DATA_MODE
+    m_modeHintLabel->setText(QStringLiteral("模拟数据模式 · 通过 API 客户端返回本地响应"));
+#else
+    m_modeHintLabel->setText(QStringLiteral("在线校验 · 站点接口登录"));
+#endif
+    panelLayout->addWidget(m_modeHintLabel);
+    panelLayout->addSpacing(10);
 
     m_errorLabel = new QLabel(panel);
     m_errorLabel->setObjectName(QStringLiteral("loginError"));
@@ -282,11 +302,10 @@ void LoginWindow::buildUi()
 
     auto *loginButton = new QPushButton(QStringLiteral("登 录"), panel);
     loginButton->setObjectName(QStringLiteral("loginButton"));
-    loginButton->setFixedHeight(42);
     loginButton->setCursor(Qt::PointingHandCursor);
     loginButton->setDefault(true);
     panelLayout->addWidget(loginButton);
-    panelLayout->addSpacing(14);
+    panelLayout->addSpacing(10);
 
     auto *versionLabel = new QLabel(panel);
     versionLabel->setObjectName(QStringLiteral("loginVersion"));
@@ -357,36 +376,6 @@ void LoginWindow::openSiteManager()
         m_siteCombo->setCurrentIndex(qMin(index, m_siteCombo->count() - 1));
 }
 
-bool LoginWindow::isOffline() const
-{
-    return m_offlineSwitch && m_offlineSwitch->isChecked();
-}
-
-void LoginWindow::setOfflineMode(bool offline)
-{
-    if (!m_offlineSwitch)
-        return;
-    m_offlineSwitch->setChecked(offline);
-    updateModeHint();
-    clearError();
-}
-
-void LoginWindow::updateModeHint()
-{
-    if (!m_demoLabel)
-        return;
-    if (isOffline()) {
-        if (m_config && !m_config->users.isEmpty()) {
-            m_demoLabel->setText(QStringLiteral("演示账号：%1 / %2")
-                                     .arg(m_config->users.first().username, m_config->users.first().password));
-        } else {
-            m_demoLabel->setText(QStringLiteral("离线演示模式"));
-        }
-    } else {
-        m_demoLabel->setText(QStringLiteral("在线校验 · 站点接口登录"));
-    }
-}
-
 bool LoginWindow::attemptLogin(const QString &username, const QString &password)
 {
     if (m_siteCombo->currentIndex() < 0 || m_siteCombo->currentIndex() >= m_sites.size()) {
@@ -406,15 +395,9 @@ bool LoginWindow::attemptLogin(const QString &username, const QString &password)
 
     const OmcSite site = m_sites.at(m_siteCombo->currentIndex());
     OmcUser user;
-    if (isOffline() || !m_client) {
-        const OmcUser *local = m_config ? m_config->authenticate(username, password) : nullptr;
-        if (!local) {
-            showError(QStringLiteral("账号或密码错误，请重新输入。"));
-            m_passEdit->setFocus(Qt::OtherFocusReason);
-            m_passEdit->selectAll();
-            return false;
-        }
-        user = *local;
+    if (!m_client) {
+        showError(QStringLiteral("未配置接口客户端，无法登录。"));
+        return false;
     } else {
         m_client->setHost(site.ip);
         const OmcApiResponse response = m_client->login(username, password);
@@ -436,7 +419,7 @@ bool LoginWindow::attemptLogin(const QString &username, const QString &password)
     m_site = site;
     QSettings settings;
     settings.setValue(QStringLiteral("remember"), m_rememberSwitch->isChecked());
-    settings.setValue(QStringLiteral("offlineMode"), isOffline());
+    settings.remove(QStringLiteral("offlineMode"));
     settings.setValue(QStringLiteral("lastSiteIp"), m_site.ip);
     if (m_rememberSwitch->isChecked())
         settings.setValue(QStringLiteral("lastUsername"), m_user.username);
@@ -471,8 +454,8 @@ void LoginWindow::paintEvent(QPaintEvent *event)
     QPainterPath card;
     card.addRoundedRect(cardRect, 20, 20);
 
-    painter.setPen(QPen(QColor(0, 0, 0, 28), 1));
-    painter.setBrush(QColor(QStringLiteral("#FFFFFF")));
+    painter.setPen(QPen(QColor(OmcTheme::color("border")), 1));
+    painter.setBrush(QColor(OmcTheme::color("surface")));
     painter.drawPath(card);
 
     painter.save();
@@ -480,19 +463,20 @@ void LoginWindow::paintEvent(QPaintEvent *event)
 
     const QRectF brandRect(0, 0, kBrandWidth, kWindowHeight);
     QLinearGradient gradient(brandRect.topLeft(), brandRect.bottomRight());
-    gradient.setColorAt(0.0, QColor(QStringLiteral("#1D4ED8")));
-    gradient.setColorAt(0.55, QColor(QStringLiteral("#2563EB")));
-    gradient.setColorAt(1.0, QColor(QStringLiteral("#60A5FA")));
+    gradient.setColorAt(0.0, QColor(OmcTheme::color("brandGradientStart")));
+    gradient.setColorAt(0.55, QColor(OmcTheme::color("brandGradientMid")));
+    gradient.setColorAt(1.0, QColor(OmcTheme::color("brandGradientLight")));
     painter.fillRect(brandRect, gradient);
 
-    // 装饰性半透明圆环
+    // 装饰性半透明圆环（限定在左侧品牌区内，不溢出到表单区）
+    painter.setClipRect(brandRect, Qt::IntersectClip);
     painter.setPen(Qt::NoPen);
     painter.setBrush(QColor(255, 255, 255, 18));
-    painter.drawEllipse(QPointF(310, 80), 150, 150);
+    painter.drawEllipse(QPointF(520, 90), 185, 185);
     painter.setBrush(QColor(255, 255, 255, 14));
-    painter.drawEllipse(QPointF(60, 500), 190, 190);
+    painter.drawEllipse(QPointF(90, 520), 220, 220);
     painter.setBrush(QColor(255, 255, 255, 22));
-    painter.drawEllipse(QPointF(330, 470), 70, 70);
+    painter.drawEllipse(QPointF(540, 460), 100, 100);
 
     painter.restore();
 }

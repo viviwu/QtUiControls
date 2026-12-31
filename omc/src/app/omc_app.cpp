@@ -30,6 +30,7 @@
 #include <QFileInfo>
 #include <QFont>
 #include <QFontDatabase>
+#include <QIcon>
 #include <QJsonObject>
 #include <QMessageBox>
 #include <QSettings>
@@ -84,11 +85,11 @@ int OmcApp::run(QApplication &app, const QString &defaultConfigPath)
     QFont font = QFontDatabase::systemFont(QFontDatabase::GeneralFont);
     font.setPointSizeF(13.0);
     app.setFont(font);
-    app.setStyleSheet(omcStyleSheet());
 
     QCoreApplication::setOrganizationName(QStringLiteral("CSCO"));
     QCoreApplication::setApplicationName(QStringLiteral("omc"));
     QCoreApplication::setApplicationVersion(QStringLiteral("2.0.0"));
+    app.setWindowIcon(QIcon(QStringLiteral(":/brand/csco-logo-mark.png")));
 
     QCommandLineParser parser;
     parser.setApplicationDescription(QStringLiteral("CSP-OMC 运营运维管理端（不接入行情 API）"));
@@ -98,11 +99,11 @@ int OmcApp::run(QApplication &app, const QString &defaultConfigPath)
                                         QStringLiteral("应用配置文件（JSON）"), QStringLiteral("path"),
                                         defaultConfigPath));
     parser.addOption(QCommandLineOption(QStringList() << QStringLiteral("d") << QStringLiteral("data-dir"),
-                                        QStringLiteral("数据目录（默认写入应用数据目录）"), QStringLiteral("dir")));
+                                        QStringLiteral("本地仓储数据目录（默认写入应用数据目录）"), QStringLiteral("dir")));
+#ifdef FAKE_DATA_MODE
     parser.addOption(QCommandLineOption(QStringLiteral("no-seed"),
-                                        QStringLiteral("离线模式下数据文件不存在时不写入示例数据")));
-    parser.addOption(QCommandLineOption(QStringLiteral("offline"),
-                                        QStringLiteral("强制离线演示模式：使用本地示例数据与演示账号，不连接站点接口")));
+                                        QStringLiteral("FAKE_DATA_MODE：本地数据文件不存在时不写入示例数据")));
+#endif
     parser.addOption(QCommandLineOption(QStringLiteral("host"),
                                         QStringLiteral("直接以指定站点 IP 在线登录并进入主窗口（配合 --user / --password）"),
                                         QStringLiteral("ip")));
@@ -113,8 +114,6 @@ int OmcApp::run(QApplication &app, const QString &defaultConfigPath)
                                         QStringLiteral("配合 --host：登录密码"), QStringLiteral("pwd")));
     parser.addOption(QCommandLineOption(QStringLiteral("online-check"),
                                         QStringLiteral("配合 --host：在线校验全部模块查询与系统配置临时记录增改删后退出")));
-    parser.addOption(QCommandLineOption(QStringLiteral("skip-login"),
-                                        QStringLiteral("跳过登录窗口：带 --host 时在线登录，否则以配置中的首个演示账号离线进入主窗口")));
     parser.addOption(QCommandLineOption(QStringLiteral("shot"),
                                         QStringLiteral("将主窗口渲染为 PNG 后退出"), QStringLiteral("path")));
     parser.addOption(QCommandLineOption(QStringLiteral("shot-module"),
@@ -130,7 +129,21 @@ int OmcApp::run(QApplication &app, const QString &defaultConfigPath)
                                         QStringLiteral("kind"), QStringLiteral("edit")));
     parser.addOption(QCommandLineOption(QStringLiteral("autotest"),
                                         QStringLiteral("运行内置端到端自测后退出")));
+    parser.addOption(QCommandLineOption(QStringLiteral("theme"),
+                                        QStringLiteral("界面配色：system（跟随系统）| light（典雅白）| dark（时尚黑）"),
+                                        QStringLiteral("mode")));
     parser.process(app);
+
+    if (parser.isSet(QStringLiteral("theme"))) {
+        bool themeOk = false;
+        const OmcTheme::Mode requested = OmcTheme::modeFromKey(parser.value(QStringLiteral("theme")), &themeOk);
+        if (themeOk)
+            OmcTheme::setMode(requested, false); // 命令行仅本次生效，不覆盖用户保存的偏好
+        else
+            qWarning().noquote() << QStringLiteral("未知主题参数：%1（可选 system / light / dark）")
+                                        .arg(parser.value(QStringLiteral("theme")));
+    }
+    OmcTheme::apply(&app);
 
     const bool headless = parser.isSet(QStringLiteral("autotest")) || parser.isSet(QStringLiteral("shot"))
         || parser.isSet(QStringLiteral("shot-login")) || parser.isSet(QStringLiteral("shot-dialog"));
@@ -181,8 +194,10 @@ int OmcApp::run(QApplication &app, const QString &defaultConfigPath)
         reportError(QStringLiteral("无法创建数据目录：%1").arg(dataDir));
         return 1;
     }
-    const bool seed = !parser.isSet(QStringLiteral("no-seed"));
-    const bool offlineFlag = parser.isSet(QStringLiteral("offline"));
+    bool seed = true;
+#ifdef FAKE_DATA_MODE
+    seed = !parser.isSet(QStringLiteral("no-seed"));
+#endif
     const QString host = parser.value(QStringLiteral("host")).trimmed();
     const QString loginUser = parser.value(QStringLiteral("user")).trimmed().isEmpty()
         ? (config.users.isEmpty() ? QStringLiteral("admin") : config.users.first().username)
@@ -196,7 +211,7 @@ int OmcApp::run(QApplication &app, const QString &defaultConfigPath)
                               parser.value(QStringLiteral("shot-dialog")),
                               parser.value(QStringLiteral("dialog-module")),
                               parser.value(QStringLiteral("dialog-kind")),
-                              host, loginUser, loginPassword, offlineFlag);
+                              host, loginUser, loginPassword);
     }
 
     if (config.users.isEmpty() || config.sites.isEmpty()) {
@@ -205,6 +220,9 @@ int OmcApp::run(QApplication &app, const QString &defaultConfigPath)
     }
 
     OmcApiClient apiClient;
+#ifdef FAKE_DATA_MODE
+    apiClient.enableFakeData(&config, dataDir, seed);
+#endif
 
     // 运行一个主窗口会话，返回是否需要回到登录窗口（主动退出登录或会话失效）
     auto runWindowSession = [&](OmcStore &store, const OmcUser &user, const OmcSite &site, bool online) {
@@ -236,10 +254,6 @@ int OmcApp::run(QApplication &app, const QString &defaultConfigPath)
 
     // --host：命令行直接在线登录并进入主窗口（自动化验证 / 快捷启动）
     if (!host.isEmpty()) {
-        if (offlineFlag) {
-            reportError(QStringLiteral("--offline 与 --host 不能同时使用"));
-            return 1;
-        }
         if (loginPassword.isEmpty()) {
             reportError(QStringLiteral("使用 --host 在线登录时请通过 --password 提供登录密码"));
             return 1;
@@ -262,25 +276,15 @@ int OmcApp::run(QApplication &app, const QString &defaultConfigPath)
         return 0;
     }
 
-    // --skip-login：离线演示模式直接进入主窗口
-    if (parser.isSet(QStringLiteral("skip-login"))) {
-        OmcStore store(&config, dataDir, seed);
-        runWindowSession(store, config.users.first(), preferredSite(config), false);
-        return 0;
-    }
-
     while (true) {
-        LoginWindow login(&config, &apiClient, offlineFlag);
+        LoginWindow login(&config, &apiClient);
         if (login.exec() != QDialog::Accepted)
             return 0;
 
-        const bool online = !login.isOffline();
         OmcStore store(&config, dataDir, seed);
-        if (online)
-            store.setApiClient(&apiClient);
-        const bool wantsLogout = runWindowSession(store, login.user(), login.site(), online);
-        if (online)
-            apiClient.logout();
+        store.setApiClient(&apiClient);
+        const bool wantsLogout = runWindowSession(store, login.user(), login.site(), true);
+        apiClient.logout();
         if (!wantsLogout)
             break;
     }
@@ -291,11 +295,10 @@ int OmcApp::runScreenshots(QApplication &app, const OmcConfig &config, const QSt
                            const QString &shotLoginPath, const QString &shotPath, const QString &shotModule,
                            const QString &shotDialogPath, const QString &dialogModule,
                            const QString &dialogKind, const QString &host, const QString &user,
-                           const QString &password, bool offline)
+                           const QString &password)
 {
     if (!shotLoginPath.isEmpty()) {
         LoginWindow login(&config);
-        login.setOfflineMode(false);
         login.show();
         bool saved = false;
         QTimer::singleShot(350, &app, [&]() {
@@ -310,21 +313,51 @@ int OmcApp::runScreenshots(QApplication &app, const OmcConfig &config, const QSt
 
     OmcApiClient apiClient;
     OmcStore store(&config, dataDir, seed);
-    const bool online = !host.isEmpty() && !offline;
+    const OmcUser defaultUser = config.users.isEmpty()
+        ? OmcUser{QStringLiteral("admin"), QString(), QStringLiteral("系统管理员"), QStringLiteral("超级管理员")}
+        : config.users.first();
+    QString effectiveHost = host;
+    QString loginUser = user;
+    QString loginPassword = password;
+    bool online = false;
+#ifdef FAKE_DATA_MODE
+    apiClient.enableFakeData(&config, dataDir, seed);
+    if (loginUser.trimmed().isEmpty())
+        loginUser = defaultUser.username;
+    else
+        loginUser = loginUser.trimmed();
+    if (loginPassword.isEmpty()) {
+        for (const OmcUser &configured : config.users) {
+            if (configured.username == loginUser) {
+                loginPassword = configured.password;
+                break;
+            }
+        }
+    }
+    if (effectiveHost.trimmed().isEmpty())
+        effectiveHost = preferredSite(config).ip;
+    apiClient.setHost(effectiveHost);
+    const OmcApiResponse fakeResponse = apiClient.login(loginUser, loginPassword);
+    if (!fakeResponse.ok()) {
+        qCritical().noquote() << QStringLiteral("模拟数据登录失败：%1").arg(fakeResponse.message());
+        return 3;
+    }
+    store.setApiClient(&apiClient);
+    online = true;
+#else
+    online = !host.isEmpty();
     if (online) {
         apiClient.setHost(host);
-        const OmcApiResponse response = apiClient.login(user, password);
+        const OmcApiResponse response = apiClient.login(loginUser, loginPassword);
         if (!response.ok()) {
             qCritical().noquote() << QStringLiteral("在线登录失败（%1）：%2").arg(host, response.message());
             return 3;
         }
         store.setApiClient(&apiClient);
     }
-    const OmcUser defaultUser = config.users.isEmpty()
-        ? OmcUser{QStringLiteral("admin"), QString(), QStringLiteral("系统管理员"), QStringLiteral("超级管理员")}
-        : config.users.first();
-    const OmcUser currentUser = online ? userFromClient(apiClient, user) : defaultUser;
-    const OmcSite currentSite = online ? siteForHost(config, host) : preferredSite(config);
+#endif
+    const OmcUser currentUser = online ? userFromClient(apiClient, loginUser) : defaultUser;
+    const OmcSite currentSite = online ? siteForHost(config, effectiveHost) : preferredSite(config);
     OmcMainWindow window(&config, &store, currentUser, currentSite);
     window.setConfirmationsEnabled(false);
     window.show();

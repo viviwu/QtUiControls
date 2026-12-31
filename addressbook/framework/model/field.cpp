@@ -9,6 +9,8 @@
 #include <QJsonArray>
 #include <QJsonValue>
 
+#include <cmath>
+
 namespace {
 
 FieldType parseFieldType(const QString &text)
@@ -25,9 +27,13 @@ FieldType parseFieldType(const QString &text)
         return FieldType::Date;
     if (value == QLatin1String("datetime"))
         return FieldType::DateTime;
-    if (value == QLatin1String("enum") || value == QLatin1String("option")
-        || value == QLatin1String("options") || value == QLatin1String("select"))
+    if (value == QLatin1String("enum"))
         return FieldType::Enum;
+    if (value == QLatin1String("optionstr") || value == QLatin1String("option_str")
+        || value == QLatin1String("option-string") || value == QLatin1String("option")
+        || value == QLatin1String("options") || value == QLatin1String("select")
+        || value == QLatin1String("stringenum") || value == QLatin1String("string_enum"))
+        return FieldType::OptionStr;
     return FieldType::String;
 }
 
@@ -124,12 +130,22 @@ Field Field::dateTime(const QString &key, const QString &name)
     return field;
 }
 
-Field Field::enumeration(const QString &key, const QString &name, const QStringList &options)
+Field Field::enumeration(const QString &key, const QString &name, const QList<EnumOption> &options)
 {
     Field field;
     field.key = key;
     field.name = name;
     field.type = FieldType::Enum;
+    field.enumOptions = options;
+    return field;
+}
+
+Field Field::optionString(const QString &key, const QString &name, const QStringList &options)
+{
+    Field field;
+    field.key = key;
+    field.name = name;
+    field.type = FieldType::OptionStr;
     field.options = options;
     return field;
 }
@@ -186,11 +202,71 @@ bool Field::fromJson(const QJsonObject &json, Field *field, QString *error)
     if (json.contains(QStringLiteral("falseText")))
         parsed.falseText = json.value(QStringLiteral("falseText")).toString(QStringLiteral("否"));
     if (json.contains(QStringLiteral("options"))) {
-        const QJsonArray optionsArray = json.value(QStringLiteral("options")).toArray();
-        for (const QJsonValue &option : optionsArray) {
-            const QString text = (option.isString() ? option.toString() : option.toVariant().toString()).trimmed();
-            if (!text.isEmpty())
-                parsed.options.append(text);
+        const QJsonValue optionsValue = json.value(QStringLiteral("options"));
+        if (parsed.type == FieldType::Enum) {
+            if (!optionsValue.isArray()) {
+                if (error) {
+                    *error = QStringLiteral("字段 %1 是数字枚举（enum），options 必须是 "
+                                            "[{\"value\": 0, \"label\": \"未知\"}, ...] 数组")
+                                 .arg(parsed.key);
+                }
+                return false;
+            }
+            const QJsonArray optionsArray = optionsValue.toArray();
+            for (int i = 0; i < optionsArray.size(); ++i) {
+                const QJsonValue item = optionsArray.at(i);
+                if (!item.isObject()) {
+                    if (error) {
+                        *error = QStringLiteral("数字枚举字段 %1 的 options[%2] 必须是含 value 与 label 的对象")
+                                     .arg(parsed.key)
+                                     .arg(i);
+                    }
+                    return false;
+                }
+                const QJsonObject optionObject = item.toObject();
+                const QJsonValue valueItem = optionObject.value(QStringLiteral("value"));
+                if (!valueItem.isDouble()) {
+                    if (error) {
+                        *error = QStringLiteral("数字枚举字段 %1 的 options[%2] 缺少整数 value")
+                                     .arg(parsed.key)
+                                     .arg(i);
+                    }
+                    return false;
+                }
+                EnumOption option;
+                option.value = valueItem.toInt();
+                option.label = optionObject.value(QStringLiteral("label")).toString().trimmed();
+                if (option.label.isEmpty())
+                    option.label = QString::number(option.value);
+                parsed.enumOptions.append(option);
+            }
+        } else if (parsed.type == FieldType::OptionStr) {
+            if (!optionsValue.isArray()) {
+                if (error) {
+                    *error = QStringLiteral("字段 %1 是字符串枚举（optionstr），options 必须是字符串数组")
+                                 .arg(parsed.key);
+                }
+                return false;
+            }
+            const QJsonArray optionsArray = optionsValue.toArray();
+            for (const QJsonValue &option : optionsArray) {
+                if (!option.isString()) {
+                    if (error) {
+                        *error = QStringLiteral("字符串枚举字段 %1 的 options 必须是字符串数组，不能包含非字符串项")
+                                     .arg(parsed.key);
+                    }
+                    return false;
+                }
+                const QString text = option.toString().trimmed();
+                if (!text.isEmpty())
+                    parsed.options.append(text);
+            }
+        } else {
+            if (error) {
+                *error = QStringLiteral("字段 %1 的类型 %2 不支持 options（仅 enum / optionstr 支持）")
+                             .arg(parsed.key, fieldTypeName(parsed.type));
+            }
+            return false;
         }
     }
 
@@ -317,6 +393,83 @@ Field &Field::withOptions(const QStringList &values)
     return *this;
 }
 
+Field &Field::withEnumOptions(const QList<EnumOption> &values)
+{
+    enumOptions = values;
+    return *this;
+}
+
+bool Field::enumValueFor(const QVariant &raw, int *value) const
+{
+    if (!raw.isValid() || raw.isNull())
+        return false;
+
+    const QString text = raw.toString().trimmed();
+    if (text.isEmpty())
+        return false;
+
+    int parsed = 0;
+    bool numeric = false;
+    switch (raw.typeId()) {
+    case QMetaType::Int:
+    case QMetaType::UInt:
+    case QMetaType::Long:
+    case QMetaType::ULong:
+    case QMetaType::LongLong:
+    case QMetaType::ULongLong:
+        parsed = raw.toInt();
+        numeric = true;
+        break;
+    case QMetaType::Double:
+    case QMetaType::Float: {
+        const double number = raw.toDouble();
+        if (std::floor(number) == number && std::fabs(number) < 9.0e15) {
+            parsed = static_cast<int>(number);
+            numeric = true;
+        }
+        break;
+    }
+    default:
+        break;
+    }
+    if (!numeric) {
+        bool ok = false;
+        parsed = text.toInt(&ok);
+        numeric = ok;
+    }
+    if (numeric && hasEnumValue(parsed)) {
+        if (value)
+            *value = parsed;
+        return true;
+    }
+
+    // 兼容用 label 表达（便于手写配置或旧数据迁移）
+    for (const EnumOption &option : enumOptions) {
+        if (option.label == text) {
+            if (value)
+                *value = option.value;
+            return true;
+        }
+    }
+    return false;
+}
+
+int Field::enumFallbackValue() const
+{
+    int value = 0;
+    if (enumValueFor(defaultValue, &value))
+        return value;
+    return enumOptions.isEmpty() ? 0 : enumOptions.first().value;
+}
+
+QString Field::enumOptionsText() const
+{
+    QStringList parts;
+    for (const EnumOption &option : enumOptions)
+        parts.append(QStringLiteral("%1=%2").arg(option.value).arg(option.label));
+    return parts.join(QStringLiteral(" / "));
+}
+
 QString fieldTypeName(FieldType type)
 {
     switch (type) {
@@ -334,6 +487,8 @@ QString fieldTypeName(FieldType type)
         return QStringLiteral("datetime");
     case FieldType::Enum:
         return QStringLiteral("enum");
+    case FieldType::OptionStr:
+        return QStringLiteral("optionstr");
     }
     return QStringLiteral("string");
 }

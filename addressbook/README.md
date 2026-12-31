@@ -17,7 +17,9 @@
 
 - **配置驱动**：表格列、表单字段、控件类型、校验规则、默认值、只读 / 自动填充、列宽、单元格样式全部来自 `config/addressbook.json`。新增字段只改配置，不改 C++。
 - **列表 + 弹窗式编辑**：主窗口只负责表格与搜索；点击「新建」弹出空白表单，**双击任意行**弹出回填后的编辑弹窗（也可按 Enter），保存 / 取消 / 删除都在弹窗内完成，弹窗为无边框圆角卡片、可拖动标题栏。
-- **字符串枚举字段**：`type: "enum"` + `options: ["男", "女", "其他"]`，表单映射为下拉框（首项为占位项），校验只接受配置的选项，表格可按选项序号着色为胶囊标签。
+- **两种枚举字段**：
+  - **数字枚举 `enum`**：`options` 为 `[{"value": 0, "label": "未知"}, ...]`，**存储数字**、**界面显示 label**（表单下拉框与表格列均显示文字，排序按数字）。通讯录的「性别」即 `0=未知 / 1=男 / 2=女 / 3=其他`。
+  - **字符串枚举 `optionstr`**：`options` 为有限候选词数组，如 `["KCBP", "KDVIP", "ATP"]` 或 `["手动录入", "名片扫描", "批量导入", "接口同步"]`，原样存储字符串；表单为带占位项的下拉框，必填时拦截未选择。两种类型在表格中都可按选项序号着色为胶囊标签。
 - **通用框架与业务分离**：
   - `framework/`：`Field` 元数据、`RecordSchema`、校验与生命周期、动态表单、编辑弹窗、通用表格模型 / Delegate、ViewModel、主窗口、三种存储后端、应用入口。代码中**没有任何 `Contact` / `联系人` 硬编码**。
   - `src/main.cpp`：仅 20 行，加载配置并启动 `RecordApp`。
@@ -55,7 +57,7 @@ addressbook/
 │   ├── view/
 │   │   ├── record_form_widget.h/.cpp      # 动态表单
 │   │   ├── record_edit_dialog.h/.cpp      # 新建 / 编辑模态弹窗（表单 + 校验 + 删除入口）
-│   │   ├── record_table_delegate.h/.cpp   # 布尔 / 枚举胶囊、星级评分
+│   │   ├── record_table_delegate.h/.cpp   # 布尔 / 枚举 / 候选词胶囊、星级评分
 │   │   ├── record_theme.h/.cpp            # 通用 QSS
 │   │   └── record_manager_window.h/.cpp   # 通用主窗口（表格 + 搜索 + 弹窗调度）
 │   └── app/
@@ -128,7 +130,7 @@ QT_QPA_PLATFORM=offscreen ./build/addressbook --autotest
 | `recordLabel` | 单条记录称呼，用于「新建联系人」「联系人详情」「未选择联系人」等通用文案 |
 | `displayField` | 用于提示语、删除确认、标题展示的 `string` 字段 |
 | `searchPlaceholder` | 搜索框占位提示 |
-| `searchFields` | 参与关键词搜索的字段；缺省为全部 `string` 与 `enum` 字段 |
+| `searchFields` | 参与关键词搜索的字段；缺省为全部 `string` 与 `optionstr` 字段 |
 | `storage.backend` | 默认存储后端：`sqlite`（默认）/ `json` / `csv` |
 | `storage.file` | 默认数据文件名（位于应用数据目录） |
 | `storage.seedFile` | 空库时导入的示例数据 JSON（相对配置文件目录） |
@@ -140,14 +142,14 @@ QT_QPA_PLATFORM=offscreen ./build/addressbook --autotest
 | --- | --- | --- | --- |
 | `key` | string | 必填 | 字段标识，也是 JSON / CSV 列名 / SQLite 列名 / 表单 JSON 键 |
 | `name` | string | 同 `key` | 显示名称（表单标签、表头） |
-| `type` | string | `string` | `string` / `int` / `double` / `bool` / `date` / `datetime` / `enum`（也接受 `option` / `options` / `select`） |
-| `default` | 任意 | 类型零值 | 默认值；日期用 `YYYY-MM-DD`，日期时间用 ISO 8601；`enum` 必须为空串或 `options` 中的某一项 |
+| `type` | string | `string` | `string` / `int` / `double` / `bool` / `date` / `datetime` / `enum`（数字枚举）/ `optionstr`（字符串候选词，全小写；也兼容 `option_str` / `option-str` / `option` / `options` / `select` / `stringenum`） |
+| `default` | 任意 | 类型零值 | 默认值；日期用 `YYYY-MM-DD`，日期时间用 ISO 8601；`enum` 为选项 `value`（或 label）；`optionstr` 为空串或 `options` 中的某一项 |
 | `editable` | bool | `true` | `false` 为只读字段；`autoFill` 非空时强制只读 |
-| `required` | bool | `false` | 必填（仅对可编辑字段生效）；`enum` 必填时不能停留在占位项 |
+| `required` | bool | `false` | 必填（仅对可编辑字段生效）；`optionstr` 必填时不能停留在占位项；数字枚举始终有合法值，`required` 不适用 |
 | `inTable` | bool | `true` | 是否作为表格列显示 |
 | `width` | int | 按类型估算 | 表格列宽（像素） |
-| `placeholder` | string | 空 | 输入占位 / 说明；`bool` 类型作为复选框文案；日期类作为「未填写」时的展示文本；`enum` 作为下拉框首项（未选择）文案，缺省「请选择」 |
-| `options` | string[] | 空 | **`enum` 必填**：可选值字符串数组，非空且不重复，例如 `["男", "女", "其他"]` |
+| `placeholder` | string | 空 | 输入占位 / 说明；`bool` 类型作为复选框文案；日期类作为「未填写」时的展示文本；`optionstr` 作为下拉框首项（未选择）文案，缺省「请选择」；`enum` 不使用 |
+| `options` | array | 空 | **`enum` / `optionstr` 必填**：`enum` 为 `[{"value": 0, "label": "未知"}, ...]`（`value` 唯一、`label` 唯一）；`optionstr` 为字符串数组（非空且不重复），如 `["KCBP", "KDVIP", "ATP"]` |
 | `multiline` | bool | `false` | `string` 字段使用多行文本框（`QPlainTextEdit`） |
 | `min` / `max` | number | 无 | `int` / `double` 的取值范围，超出自动裁剪 |
 | `step` | number | `1.0` | `double` 步进 |
@@ -168,35 +170,64 @@ QT_QPA_PLATFORM=offscreen ./build/addressbook --autotest
 | `bool` | `QCheckBox`（文案取 `placeholder`） | `setEnabled(false)` + 灰字 | `badge` 胶囊（`trueText` / `falseText`） | `true` / `false` | `INTEGER`（0/1） |
 | `date` | `QDateEdit`（日历弹窗，格式 `yyyy-MM-dd`） | `setReadOnly(true)`、无按钮 | `yyyy-MM-dd` | ISO 日期字符串，空为 `""` | `TEXT` |
 | `datetime` | `QDateTimeEdit`（格式 `yyyy-MM-dd HH:mm`） | `setReadOnly(true)`、无按钮 | `yyyy-MM-dd HH:mm` | ISO 日期时间字符串 | `TEXT` |
-| `enum` | `QComboBox`（首项为占位项，值为 `""`；其余项为 `options` 字符串） | `setEnabled(false)` + 灰底 | 文本居中；`tableStyle=badge` 时按选项序号着色为胶囊 | 字符串（空串表示未选择） | `TEXT` |
+| `enum`（数字枚举） | `QComboBox`（显示 `label`，item data 为 `int value`；无占位项） | `setEnabled(false)` + 灰底 | 显示 `label`；`tableStyle=badge` 时按选项下标着色为胶囊 | 数字（JSON number / CSV 数字文本） | `INTEGER` |
+| `optionstr`（字符串候选词） | `QComboBox`（首项为占位项，值为 `""`；其余项为 `options` 候选词） | `setEnabled(false)` + 灰底 | 显示候选词；`tableStyle=badge` 时按候选词下标着色为胶囊，空值灰色「—」 | 字符串（空串表示未选择） | `TEXT` |
 
 说明：日期 / 日期时间控件用「最小值 = 1900-01-01 00:00」作为空值哨兵，此时显示 `placeholder`（如「未填写」「保存后自动生成」）；`values()` 收集到的是 `""`。
 
-### 枚举字段（`enum`）
+### 数字枚举（`enum`）—— 存储数字，界面显示文字
 
-以通讯录的「性别」为例：
+以通讯录的「性别」为例（`0=未知 / 1=男 / 2=女 / 3=其他`）：
 
 ```json
 {
   "key": "gender",
   "name": "性别",
   "type": "enum",
-  "default": "",
-  "required": true,
+  "default": 0,
   "inTable": true,
   "width": 68,
-  "placeholder": "请选择性别",
-  "options": ["男", "女", "其他"],
+  "options": [
+    { "value": 0, "label": "未知" },
+    { "value": 1, "label": "男" },
+    { "value": 2, "label": "女" },
+    { "value": 3, "label": "其他" }
+  ],
   "tableStyle": "badge"
 }
 ```
 
-- 表单：`QComboBox`，第 0 项为占位项（文本取 `placeholder`，值 `""`），之后依次是 `options`；`default` 为合法选项时默认选中它，否则停在占位项；只读字段下拉框禁用并显示灰底。
-- 校验：必填且停留在占位项时提示「请选择性别」；出现不在 `options` 中的值（程序化写入 / 旧数据）时提示「未知不是有效的性别选项（可选：男 / 女 / 其他）」，不会被静默改成默认值。
-- 归一化：空值回退到 `default`（默认值也非法则为空串）；合法值原样保留；未知值保留以便校验发现（读取旧数据不会丢值）。
-- 表格：默认显示选项文本；`tableStyle: "badge"` 时按选项序号从 5 色板取色画胶囊（选中态自动加深），空值显示灰色「—」；`displayField` 仍要求是 `string` 字段。
-- 搜索：把 `enum` 字段加入 `searchFields` 即可按选项文本搜索（SQLite 中该列是 `TEXT`，`LIKE` 直接生效）。
-- 配置校验：`options` 为空、包含空串、存在重复值，或 `default` 不在 `options` 内，都会在加载配置时报错。
+- **存储**：JSON 中为数字（`"gender": 2`），SQLite 列为 `INTEGER`，CSV 写入数字文本（`2`），读回统一归一化为 `int`。
+- **表单**：`QComboBox` 只包含 `options`（无占位项），显示 `label`、item data 为 `value`；`default` 合法时默认选中它，未配置 `default` 时取第一个选项；`values()` 收集到的是 `int`。
+- **表格**：`DisplayRole` 返回 `label`（如「女」），`RawValueRole` / `SortRole` 返回 `int value`，排序按数字而不是按文字；`tableStyle=badge` 按选项下标从 5 色板取色画胶囊。
+- **校验与归一化**：数字、数字字符串或 `label` 都可解析为合法枚举值（方便手写示例数据 / 旧数据）；不在 `options` 中的数字（如 `9`）或无法识别的文本会被校验拒绝并提示「9不是有效的性别选项（可选：0=未知 / 1=男 / 2=女 / 3=其他）」，不会被静默改成默认值。
+- **搜索**：数字枚举按存储的数字参与搜索（SQLite 列为 `INTEGER`），不按 `label` 搜索，因此默认不加入 `searchFields`；需要按数字搜索时可显式加入。
+
+### 字符串枚举（`optionstr`）—— 有限候选词数组
+
+以「来源」为例（也适用于「交易柜台类型：KCBP / KDVIP / ATP」这类候选词）：
+
+```json
+{
+  "key": "source",
+  "name": "来源",
+  "type": "optionstr",
+  "default": "",
+  "required": true,
+  "inTable": true,
+  "width": 96,
+  "placeholder": "请选择来源",
+  "options": ["手动录入", "名片扫描", "批量导入", "接口同步"],
+  "tableStyle": "badge"
+}
+```
+
+- **存储**：候选词原文，JSON / CSV / SQLite 均为字符串，SQLite 列为 `TEXT`。
+- **表单**：`QComboBox` 第 0 项为占位项（文本取 `placeholder`，值 `""`），之后依次是 `options`；`default` 为合法候选词时默认选中它，否则停在占位项；只读字段禁用并显示灰底。
+- **校验与归一化**：必填且停留在占位项时提示「请选择来源」；非空值不在 `options` 中（程序化写入 / 旧数据）时提示「陌生拜访不是有效的来源选项（可选：手动录入 / 名片扫描 / 批量导入 / 接口同步）」，不会被静默回退；空值回退到 `default`（默认值也非法则为空串）。
+- **表格**：默认显示候选词；`tableStyle: "badge"` 时按候选词下标着色画胶囊，空值显示灰色「—」。
+- **搜索**：`optionstr` 默认参与关键词搜索（与 `string` 相同），SQLite 中该列为 `TEXT`，`LIKE` 直接生效。
+- **配置校验**：`options` 为空、包含空串、存在重复值，或 `default` 不在 `options` 内，都会在加载配置时报错；`enum` 的 `options` 若写成字符串数组、或 `optionstr` 写成对象数组，也会在解析阶段报错。
 
 ### 自动填充字段
 
@@ -261,7 +292,7 @@ RecordSchema ──► RecordValidator / RecordLifecycle（归一化、校验、
 
 ### 数据层
 
-- **记录表示**：统一使用扁平 `QJsonObject`（如 `{"id": 1, "name": "林晓雯", "rating": 4.8, "favorite": true, "birthday": "1990-05-18", ...}`），字段值类型由 `Field.type` 约束；`RecordValidator::normalizeRecord()` 负责把任意输入归一化为规范值。
+- **记录表示**：统一使用扁平 `QJsonObject`（如 `{"id": 1, "name": "林晓雯", "gender": 2, "source": "手动录入", "rating": 4.8, "favorite": true, "birthday": "1990-05-18", ...}`），字段值类型由 `Field.type` 约束；`RecordValidator::normalizeRecord()` 负责把任意输入归一化为规范值。
 - **`RecordRepository` 基类**：`open / list / findById / insert / update / remove / count / seedIfEmpty / seedFromJsonFile` 为公共非虚接口，统一完成 schema 校验、归一化、字段校验、主键 / 时间戳自动填充、按主键回读与错误文案。新增后端只需继承并实现受保护的 `openStorage / closeStorage / query / fetch / insertRecord / updateRecord / deleteRecord / countRecords`。
 - **SQLite**：表名与列名来自 schema，列类型按字段类型映射；`PRAGMA table_info` 检测缺列并 `ALTER TABLE`；搜索使用 `CAST(col AS TEXT) LIKE :k ESCAPE '\'`，按 token 拆分并以 `AND` 组合，`%` / `_` / `\` 已转义。
 - **JSON**：整个文件是记录对象数组，使用 `QSaveFile` 原子写入；读取时归一化并补齐缺失主键。
@@ -279,9 +310,9 @@ RecordSchema ──► RecordValidator / RecordLifecycle（归一化、校验、
 
 ### 视图层
 
-- **`RecordTableModel`**：`QAbstractTableModel`，列来自 `schema.tableFields()`；自定义角色 `SortRole`、`RecordIdRole`、`FieldKeyRole`、`FieldTypeRole`、`RawValueRole`；`displayField` 加粗；数值 / 布尔 / 枚举 / 日期居中；日期排序使用 ISO 字符串，布尔排序使用 1/0，避免按显示文本排序。
-- **`RecordTableDelegate`**：仅根据字段元数据绘制——布尔字段画胶囊，`tableStyle=badge` 的 `enum` 字段按选项序号从固定色板取色画胶囊（选中态变体，空值灰色「—」），`tableStyle=stars` 的 `double` 字段画 5 星（按 `min` / `max` 比例裁剪填充）并显示数值，其他字段交回默认 Delegate。
-- **`RecordFormWidget`**：`setFields` / `setSchema` 重建表单；`setValues`、`resetToDefaults` 不触发 `valueChanged`；用户编辑时触发 `valueChanged(key)` 并清除该字段错误；`validate()` 标红并聚焦首个错误字段，同时发出 `validationFailed(messages)`。枚举字段使用带自绘箭头的 `QComboBox`，只读字段禁用。
+- **`RecordTableModel`**：`QAbstractTableModel`，列来自 `schema.tableFields()`；自定义角色 `SortRole`、`RecordIdRole`、`FieldKeyRole`、`FieldTypeRole`、`RawValueRole`；`displayField` 加粗；数值 / 布尔 / 枚举 / 字符串候选词 / 日期居中；日期排序使用 ISO 字符串，布尔排序使用 1/0，数字枚举排序使用 `int value`，避免按显示文本排序。
+- **`RecordTableDelegate`**：仅根据字段元数据绘制——布尔字段画胶囊，`tableStyle=badge` 的 `enum`（按 `value` 对应的选项下标取色）与 `optionstr`（按候选词下标取色）画胶囊（选中态变体，空值灰色「—」），`tableStyle=stars` 的 `double` 字段画 5 星（按 `min` / `max` 比例裁剪填充）并显示数值，其他字段交回默认 Delegate。
+- **`RecordFormWidget`**：`setFields` / `setSchema` 重建表单；`setValues`、`resetToDefaults` 不触发 `valueChanged`；用户编辑时触发 `valueChanged(key)` 并清除该字段错误；`validate()` 标红并聚焦首个错误字段，同时发出 `validationFailed(messages)`。`enum` 与 `optionstr` 都使用带自绘箭头的 `QComboBox`：前者显示 label、data 为 int，后者带占位项、data 为字符串；只读字段禁用。
 - **`RecordEditDialog`**：无边框圆角模态弹窗（标题栏可拖动，`Esc` 取消，`Ctrl+S` / 默认按钮保存），新建与编辑共用：
   - `Mode::Create`：空白表单（带默认值），保存按钮始终可用，不显示删除按钮；`Mode::Edit`：`setRecord()` 回填，仅修改后才启用保存，左下角显示「删除」。
   - `accept()` 先调用表单校验；失败时滚动到首个错误字段、底部显示「请先修正表单中标红的字段」，弹窗不关闭；通过后 `exec()` 返回 `Accepted`，调用方用 `values()` 取结果写入 ViewModel。
@@ -322,15 +353,15 @@ ctest --test-dir build --output-on-failure
 QT_QPA_PLATFORM=offscreen ./build/addressbook --autotest
 ```
 
-- `tst_recordframework`：字段 / schema 配置解析与非法配置拦截（含枚举缺 `options`、重复选项、默认值不在选项内）；归一化与校验（必填、正则、数值四舍五入与裁剪、布尔文本、日期、枚举合法 / 空 / 未知值）；自动填充；动态表单映射（含枚举 `QComboBox` 占位项与选项）、回填、收集、错误清除与字段重建；**SQLite / JSON / CSV 三种后端**的增删改查、搜索、持久化重开、枚举值落盘与非法枚举拒绝、并发数据字符（CSV 中的逗号 / 引号 / 换行）；**三种后端的 schema 加字段迁移**；表格模型角色与代理排序；ViewModel 全流程。
-- `tst_addressbook`：真实配置与 10 条示例数据校验（14 个字段、10 个表格列、7 个搜索字段，性别枚举 3 个选项，按「女」搜索命中 5 条，非法枚举写入被拒）；字段到控件映射（枚举下拉框、只读、必填、校验错误清除）；主窗口端到端——**真实双击表格行**弹出编辑弹窗并保存、点击新建按钮弹出新建弹窗（必填拦截 → 邮箱格式拦截 → 填写保存）、搜索、表头连续删除进入空状态、清空搜索、新建弹窗取消、弹窗内删除、弹窗独立使用（修改后关闭不保存）；**只改配置追加 `wechat` 字段后三种后端的迁移与持久化**。
-- `--autotest`：51 项通用端到端检查（不依赖 `name` / `phone` 等业务字段名，按 `displayField`、首个必填字段与首个枚举字段自动定位），覆盖弹窗新建 / 编辑 / 删除 / 取消、必填与汇总提示、搜索、空状态、枚举下拉框修改与持久化。
+- `tst_recordframework`：字段 / schema 配置解析与非法配置拦截（数字枚举与字符串枚举各自的 `options` 结构、缺 `options`、重复值 / 重复 label、默认值不在选项内、类型与 `options` 结构不匹配）；归一化与校验（必填、正则、数值四舍五入与裁剪、布尔文本、日期、数字枚举的数字 / label / 非法值、字符串枚举合法 / 空 / 未知值）；自动填充；动态表单映射（数字枚举无占位项、显示 label / data 为 int；字符串枚举占位项 + 候选词）、回填、收集、错误清除与字段重建；**SQLite / JSON / CSV 三种后端**的增删改查、搜索、持久化重开、两种枚举值落盘与非法枚举拒绝、并发数据字符（CSV 中的逗号 / 引号 / 换行）；**三种后端的 schema 加字段迁移**；表格模型角色与代理排序（数字枚举显示 label、按 value 排序）；ViewModel 全流程。
+- `tst_addressbook`：真实配置与 10 条示例数据校验（15 个字段、11 个表格列、7 个搜索字段；性别为数字枚举 4 个选项、来源为 `optionstr` 4 个候选词；示例数据性别为数字、来源为字符串；按「名片扫描」搜索命中 3 条，非法数字枚举与非法候选词写入均被拒）；字段到控件映射（数字枚举 / 字符串枚举下拉框、只读、必填、校验错误清除）；主窗口端到端——**真实双击表格行**弹出编辑弹窗并保存、点击新建按钮弹出新建弹窗（必填拦截 → 邮箱格式拦截 → 填写保存）、搜索、表头连续删除进入空状态、清空搜索、新建弹窗取消、弹窗内删除、弹窗独立使用（修改后关闭不保存）；**只改配置追加 `wechat` 字段后三种后端的迁移与持久化**。
+- `--autotest`：55 项通用端到端检查（不依赖 `name` / `phone` 等业务字段名，按 `displayField`、首个必填字段、首个数字枚举字段与首个 `optionstr` 字段自动定位），覆盖弹窗新建 / 编辑 / 删除 / 取消、必填与汇总提示、搜索、空状态、两种枚举下拉框修改与持久化。
 
 ## 当前限制
 
 - 主键限定为单个整型自增字段（`type: int` + `autoFill: primaryKey`）；复合主键 / 字符串主键暂未支持。
 - 记录为扁平结构，暂不支持嵌套对象 / 数组字段；`searchFields` 之外的字段不参与关键词搜索（SQLite 查询也只匹配配置的搜索字段）。
-- 枚举字段为单选字符串枚举：不支持多选、不支持 `value` / `label` 分离（选项文本即存储值），也不支持整型枚举（需要时可用 `int` + `min` / `max`）。
+- 枚举均为单选：数字枚举 `enum` 的 `value` 限定为 `int` 且不支持多选；字符串枚举 `optionstr` 的候选词即存储值（没有独立 value / label）；数字枚举的 `label` 不参与关键词搜索（按存储数字搜索）。
 - 弹窗表单为单列布局，字段很多时靠滚动查看；暂不支持字段分栏或分组折叠。
 - 数据全部加载到内存后展示，未做分页 / 虚拟滚动，面向本地轻量数据管理场景。
 - SQLite 配置迁移只增列不删列；删除配置字段后数据库旧列会保留但不再读写。修改字段类型不会自动迁移旧列数据，需自行处理。

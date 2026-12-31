@@ -106,6 +106,8 @@ protected:
     virtual bool updateRecord(const QJsonObject &record, QString *error) = 0;
     virtual bool deleteRecord(qint64 id, QString *error) = 0;
     virtual int countRecords(QString *error) const = 0;
+    /// 批量写入样例数据；本地文件后端可一次落盘，避免逐条写文件
+    virtual bool seedRecords(const QList<QJsonObject> &records, int *insertedCount, QString *error);
 
     QJsonObject normalize(const QJsonObject &record) const;
     QString notFoundMessage(qint64 id) const;

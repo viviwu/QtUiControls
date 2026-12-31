@@ -562,3 +562,68 @@ QList<int> OmcRemoteRepository::fetchRolePermissionIds(qint64 roleId, QString *e
         error->clear();
     return ids;
 }
+
+bool OmcRemoteRepository::fetchAllPermissions(QList<OmcPermission> *out, QString *error) const
+{
+    if (!m_client) {
+        setError(error, QStringLiteral("未初始化接口客户端"));
+        return false;
+    }
+    const OmcApiResponse response = m_client->get(QStringLiteral("/data/permission"));
+    if (!response.ok()) {
+        setError(error, describe(response));
+        return false;
+    }
+    QList<OmcPermission> parsed;
+    for (const QJsonValue &row : response.data) {
+        const QJsonObject object = row.toObject();
+        OmcPermission permission;
+        permission.id = object.value(QStringLiteral("id")).toInt();
+        permission.category = object.value(QStringLiteral("category")).toString().trimmed();
+        permission.name = object.value(QStringLiteral("name")).toString().trimmed();
+        permission.info = object.value(QStringLiteral("info")).toString().trimmed();
+        permission.permissionId = object.value(QStringLiteral("permission_id")).toInt();
+        permission.state = object.value(QStringLiteral("state")).toInt(1);
+        if (permission.permissionId > 0 && permission.state != 0)
+            parsed.append(permission);
+    }
+    if (parsed.isEmpty()) {
+        setError(error, QStringLiteral("/data/permission 未返回有效权限项"));
+        return false;
+    }
+    if (out)
+        *out = parsed;
+    if (error)
+        error->clear();
+    return true;
+}
+
+QList<int> OmcRemoteRepository::fetchBoundRoleIds(qint64 userId, const QString &path,
+                                                  const QString &queryKey, QString *error) const
+{
+    QList<int> ids;
+    if (!m_client || path.isEmpty() || queryKey.isEmpty()) {
+        setError(error, QStringLiteral("用户角色查询接口未配置"));
+        return ids;
+    }
+    QMultiMap<QString, QString> params;
+    params.insert(queryKey, QString::number(userId));
+    const OmcApiResponse response = m_client->get(path, params);
+    if (!response.ok()) {
+        setError(error, describe(response));
+        return ids;
+    }
+    for (const QJsonValue &row : response.data) {
+        const QJsonObject object = row.toObject();
+        const QJsonValue value = object.value(QStringLiteral("role_id"));
+        if (value.isArray()) {
+            for (const QJsonValue &item : value.toArray())
+                ids.append(item.toInt());
+        } else if (!value.isUndefined() && !value.isNull()) {
+            ids.append(value.toInt());
+        }
+    }
+    if (error)
+        error->clear();
+    return ids;
+}

@@ -27,6 +27,7 @@ protected:
     bool updateRecord(const QJsonObject &record, QString *error) override;
     bool deleteRecord(qint64 id, QString *error) override;
     int countRecords(QString *error) const override;
+    bool seedRecords(const QList<QJsonObject> &records, int *insertedCount, QString *error) override;
 
 private:
     bool saveToFile(QString *error) const;

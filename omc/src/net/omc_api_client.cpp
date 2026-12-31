@@ -20,6 +20,11 @@
 #include <QUrl>
 #include <QUrlQuery>
 
+#ifdef FAKE_DATA_MODE
+#include "app/omc_config.h"
+#include "net/omc_fake_backend.h"
+#endif
+
 namespace {
 
 /// 简化 Cookie 容器：忽略 Domain / Path / 过期时间，按名称覆盖保存（OMS 会话 Cookie 直接绑定 IP）
@@ -138,6 +143,10 @@ void OmcApiClient::logout()
     m_permissions.clear();
     if (auto *jar = static_cast<OmcCookieJar *>(m_manager->cookieJar()))
         jar->clearCookies();
+#ifdef FAKE_DATA_MODE
+    if (m_fake)
+        m_fake->resetSession();
+#endif
 }
 
 OmcApiResponse OmcApiClient::get(const QString &path, const QMultiMap<QString, QString> &params)
@@ -162,6 +171,13 @@ OmcApiResponse OmcApiClient::remove(const QString &path, const QMultiMap<QString
     return request(QByteArrayLiteral("DELETE"), path, nullptr, params);
 }
 
+#ifdef FAKE_DATA_MODE
+void OmcApiClient::enableFakeData(const OmcConfig *config, const QString &dataDir, bool seed)
+{
+    m_fake = std::make_unique<OmcFakeBackend>(config, dataDir, seed);
+}
+#endif
+
 QString OmcApiClient::buildUrl(const QString &path, const QMultiMap<QString, QString> &params) const
 {
     QString url = baseUrl() + path;
@@ -179,6 +195,12 @@ OmcApiResponse OmcApiClient::request(const QByteArray &method, const QString &pa
                                      const QMultiMap<QString, QString> &params)
 {
     OmcApiResponse response;
+#ifdef FAKE_DATA_MODE
+    if (m_fake) {
+        const QJsonObject envelope = m_fake->handle(method, path, body, params);
+        return parseResponse(QJsonDocument(envelope).toJson(QJsonDocument::Compact), 200);
+    }
+#endif
     if (m_host.isEmpty()) {
         response.errMsg = QStringLiteral("未配置站点地址");
         return response;
@@ -231,6 +253,12 @@ OmcApiResponse OmcApiClient::request(const QByteArray &method, const QString &pa
         return response;
     }
 
+    return parseResponse(bytes, httpStatus);
+}
+
+OmcApiResponse OmcApiClient::parseResponse(const QByteArray &bytes, int httpStatus)
+{
+    OmcApiResponse response;
     QJsonParseError parseError;
     const QJsonDocument document = QJsonDocument::fromJson(bytes, &parseError);
     if (parseError.error != QJsonParseError::NoError || !document.isObject()) {

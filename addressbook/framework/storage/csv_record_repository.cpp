@@ -23,6 +23,7 @@ QString csvFieldText(const Field &field, const QJsonValue &value)
 {
     switch (field.type) {
     case FieldType::Int:
+    case FieldType::Enum:
         return QString::number(value.toInt());
     case FieldType::Double:
         return QString::number(value.toDouble(), 'g', 15);
@@ -31,7 +32,7 @@ QString csvFieldText(const Field &field, const QJsonValue &value)
     case FieldType::String:
     case FieldType::Date:
     case FieldType::DateTime:
-    case FieldType::Enum:
+    case FieldType::OptionStr:
         break;
     }
     return value.toString();

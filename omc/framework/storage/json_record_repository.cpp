@@ -8,7 +8,9 @@
 
 #include "model/record_lifecycle.h"
 #include "model/record_search.h"
+#include "model/record_validator.h"
 
+#include <QDateTime>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
@@ -209,4 +211,42 @@ int JsonRecordRepository::countRecords(QString *error) const
     if (error)
         error->clear();
     return m_records.size();
+}
+
+bool JsonRecordRepository::seedRecords(const QList<QJsonObject> &records, int *insertedCount, QString *error)
+{
+    if (insertedCount)
+        *insertedCount = 0;
+    if (!isOpen())
+        return setError(error, QStringLiteral("数据存储尚未打开"));
+
+    qint64 maxId = 0;
+    for (const QJsonObject &item : m_records)
+        maxId = qMax(maxId, RecordLifecycle::primaryKeyOf(schema(), item));
+
+    const QDateTime now = QDateTime::currentDateTime();
+    QList<QJsonObject> staged;
+    staged.reserve(records.size());
+    for (int i = 0; i < records.size(); ++i) {
+        const QStringList validationErrors = RecordValidator::validateRecord(schema(), records.at(i));
+        if (!validationErrors.isEmpty()) {
+            return setError(error, QStringLiteral("写入第 %1 条示例数据失败：%2")
+                                       .arg(i + 1)
+                                       .arg(validationErrors.join(QStringLiteral("；"))));
+        }
+        QJsonObject prepared = RecordLifecycle::prepareInsert(schema(), normalize(records.at(i)), 0, now);
+        RecordLifecycle::setPrimaryKey(schema(), &prepared, ++maxId);
+        staged.append(prepared);
+    }
+
+    m_records.append(staged);
+    if (!saveToFile(error)) {
+        m_records.resize(m_records.size() - staged.size());
+        return false;
+    }
+    if (insertedCount)
+        *insertedCount = staged.size();
+    if (error)
+        error->clear();
+    return true;
 }

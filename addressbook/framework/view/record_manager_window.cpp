@@ -77,6 +77,8 @@ int defaultColumnWidth(const RecordSchema &schema, const Field &field)
         return 140;
     case FieldType::Enum:
         return 88;
+    case FieldType::OptionStr:
+        return 118;
     }
     return 100;
 }

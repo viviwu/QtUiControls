@@ -8,14 +8,25 @@
 
 #include "app/omc_store.h"
 #include "model/record_table_model.h"
+#include "net/omc_api_client.h"
 #include "net/omc_remote_repository.h"
 #include "qu_input_dialog.h"
 #include "qu_notice_dialog.h"
+#include "rbac/rbac_change_preview.h"
+#include "rbac/rbac_permission_selector.h"
+#include "rbac/rbac_role_editor.h"
+#include "rbac/rbac_service.h"
+#include "rbac/rbac_user_role_editor.h"
+#include "storage/record_repository.h"
+#include "view/child_record_picker.h"
+#include "view/omc_theme.h"
 #include "view/record_edit_dialog.h"
 #include "view/record_table_delegate.h"
+#include "view/relation_picker.h"
 #include "view/role_permission_dialog.h"
 #include "viewmodel/record_view_model.h"
 
+#include <QAction>
 #include <QClipboard>
 #include <QComboBox>
 #include <QDateEdit>
@@ -32,6 +43,7 @@
 #include <QKeySequence>
 #include <QLabel>
 #include <QLineEdit>
+#include <QMenu>
 #include <QPainter>
 #include <QPushButton>
 #include <QSaveFile>
@@ -45,6 +57,7 @@
 #include <QVBoxLayout>
 
 #include <algorithm>
+#include <memory>
 #include <optional>
 
 namespace {
@@ -62,7 +75,7 @@ QIcon makeSearchIcon()
     pixmap.setDevicePixelRatio(2.0);
     QPainter painter(&pixmap);
     painter.setRenderHint(QPainter::Antialiasing, true);
-    QPen pen(QColor(QStringLiteral("#98A2B3")), 1.6);
+    QPen pen(QColor(OmcTheme::color("textFaint")), 1.6);
     pen.setCapStyle(Qt::RoundCap);
     painter.setPen(pen);
     painter.setBrush(Qt::NoBrush);
@@ -196,40 +209,17 @@ void OmcModulePage::buildUi()
     m_cardTitle = new QLabel(QStringLiteral("%1列表").arg(label), card);
     m_cardTitle->setObjectName(QStringLiteral("cardTitle"));
     const QString hint = m_def->canEdit
-        ? QStringLiteral("双击任意行编辑详情")
-        : (m_def->canDelete ? QStringLiteral("双击任意行查看 / 删除") : QStringLiteral("只读数据，不支持编辑"));
+        ? QStringLiteral("双击任意行编辑详情，右键更多操作")
+        : (m_def->canDelete ? QStringLiteral("双击任意行查看详情，右键更多操作")
+                            : QStringLiteral("只读数据，右键可刷新 / 导出"));
     m_tableHint = new QLabel(hint, card);
     m_tableHint->setObjectName(QStringLiteral("tableHint"));
     cardHeader->addWidget(m_cardTitle);
     cardHeader->addWidget(m_tableHint);
     cardHeader->addStretch(1);
 
-    if (m_def->canDelete) {
-        m_deleteButton = new QPushButton(QStringLiteral("删除"), card);
-        m_deleteButton->setObjectName(QStringLiteral("deleteButton"));
-        m_deleteButton->setFixedHeight(30);
-        m_deleteButton->setMinimumWidth(58);
-        m_deleteButton->setCursor(Qt::PointingHandCursor);
-        connect(m_deleteButton, &QPushButton::clicked, this, &OmcModulePage::onDeleteClicked);
-        cardHeader->addWidget(m_deleteButton);
-    }
-
-    for (const QString &actionId : m_def->actions) {
-        if (actionId == QLatin1String("export"))
-            continue;
-        auto *button = new QPushButton(actionLabel(actionId), card);
-        button->setObjectName(QStringLiteral("actionButton"));
-        button->setFixedHeight(34);
-        button->setCursor(Qt::PointingHandCursor);
-        button->setEnabled(false);
-        connect(button, &QPushButton::clicked, this, [this, actionId]() { runAction(actionId); });
-        m_actionButtons.insert(actionId, button);
-        cardHeader->addWidget(button);
-    }
-
     m_exportButton = new QPushButton(QStringLiteral("导出"), card);
     m_exportButton->setObjectName(QStringLiteral("ghostButton"));
-    m_exportButton->setFixedHeight(34);
     m_exportButton->setCursor(Qt::PointingHandCursor);
     m_exportButton->setToolTip(QStringLiteral("将当前页记录导出为 CSV 文件"));
     connect(m_exportButton, &QPushButton::clicked, this, [this]() {
@@ -248,7 +238,6 @@ void OmcModulePage::buildUi()
     if (m_def->canCreate) {
         m_newButton = new QPushButton(QStringLiteral("＋ 新建%1").arg(label), card);
         m_newButton->setObjectName(QStringLiteral("newButton"));
-        m_newButton->setFixedHeight(34);
         m_newButton->setMinimumWidth(120);
         m_newButton->setCursor(Qt::PointingHandCursor);
         connect(m_newButton, &QPushButton::clicked, this, &OmcModulePage::onNewClicked);
@@ -347,10 +336,31 @@ void OmcModulePage::buildUi()
         connect(m_searchEdit, &QLineEdit::textChanged, this, &OmcModulePage::onSearchTextChanged);
         connect(m_searchEdit, &QLineEdit::returnPressed, this, &OmcModulePage::applyQuery);
     }
+    m_table->setContextMenuPolicy(Qt::CustomContextMenu);
+    connect(m_table, &QTableView::customContextMenuRequested, this,
+            &OmcModulePage::onTableContextMenuRequested);
     connect(m_table, &QTableView::doubleClicked, this, [this](const QModelIndex &index) {
         const qint64 id = index.data(RecordTableModel::RecordIdRole).toLongLong();
-        if (id > 0)
-            openEditDialog(id);
+        if (id <= 0)
+            return;
+        // 子记录数量列双击：只读查看子记录列表（与旧客户端「资金账号数量」列行为一致）
+        if (m_viewModel) {
+            const QModelIndex source = m_proxy ? m_proxy->mapToSource(index) : index;
+            const QList<Field> columns = m_viewModel->tableModel()->columns();
+            if (source.column() >= 0 && source.column() < columns.size()) {
+                const QString fieldKey = columns.at(source.column()).key;
+                if (hasChildModule() && !m_def->child.countField.isEmpty()
+                    && fieldKey == m_def->child.countField) {
+                    showChildRecords(id);
+                    return;
+                }
+                if (const OmcLinkDef *link = linkForCountField(fieldKey)) {
+                    showLinkRecords(*link, id);
+                    return;
+                }
+            }
+        }
+        openEditDialog(id);
     });
     if (m_table->selectionModel()) {
         connect(m_table->selectionModel(), &QItemSelectionModel::selectionChanged, this,
@@ -397,7 +407,6 @@ void OmcModulePage::buildFilterCard(QVBoxLayout *root)
                                              : schema.searchPlaceholder);
         m_searchEdit->setClearButtonEnabled(true);
         m_searchEdit->addAction(makeSearchIcon(), QLineEdit::LeadingPosition);
-        m_searchEdit->setFixedHeight(36);
         m_searchEdit->setMinimumWidth(180);
         m_searchEdit->setMaximumWidth(240);
         m_searchEdit->setToolTip(QStringLiteral("离线演示模式下按关键词本地搜索"));
@@ -416,7 +425,6 @@ void OmcModulePage::buildFilterCard(QVBoxLayout *root)
         m_beginDateEdit->setObjectName(QStringLiteral("filterDate"));
         m_beginDateEdit->setCalendarPopup(true);
         m_beginDateEdit->setDisplayFormat(QStringLiteral("yyyy-MM-dd"));
-        m_beginDateEdit->setFixedHeight(36);
         m_beginDateEdit->setMinimumWidth(118);
         m_beginDateEdit->setDate(kDefaultBeginDate);
         m_beginDateEdit->setToolTip(QStringLiteral("起始日期（begin_date）"));
@@ -430,7 +438,6 @@ void OmcModulePage::buildFilterCard(QVBoxLayout *root)
         m_endDateEdit->setObjectName(QStringLiteral("filterDate"));
         m_endDateEdit->setCalendarPopup(true);
         m_endDateEdit->setDisplayFormat(QStringLiteral("yyyy-MM-dd"));
-        m_endDateEdit->setFixedHeight(36);
         m_endDateEdit->setMinimumWidth(118);
         m_endDateEdit->setDate(QDate::currentDate());
         m_endDateEdit->setToolTip(QStringLiteral("结束日期（end_date）"));
@@ -448,7 +455,6 @@ void OmcModulePage::buildFilterCard(QVBoxLayout *root)
         edit->setObjectName(QStringLiteral("filterEdit"));
         edit->setPlaceholderText(QStringLiteral("%1").arg(name));
         edit->setClearButtonEnabled(true);
-        edit->setFixedHeight(36);
         edit->setMinimumWidth(112);
         edit->setMaximumWidth(150);
         edit->setToolTip(online ? QStringLiteral("按「%1」查询（接口参数 %2）").arg(name, key)
@@ -469,7 +475,6 @@ void OmcModulePage::buildFilterCard(QVBoxLayout *root)
                 continue;
             auto *combo = new QComboBox(filterCard);
             combo->setObjectName(QStringLiteral("filterCombo"));
-            combo->setFixedHeight(36);
             combo->setMinimumWidth(112);
             combo->setCursor(Qt::PointingHandCursor);
             combo->setToolTip(QStringLiteral("按「%1」筛选").arg(field->name));
@@ -494,7 +499,6 @@ void OmcModulePage::buildFilterCard(QVBoxLayout *root)
 
     m_queryButton = new QPushButton(QStringLiteral("查询"), filterCard);
     m_queryButton->setObjectName(QStringLiteral("newButton"));
-    m_queryButton->setFixedHeight(36);
     m_queryButton->setMinimumWidth(76);
     m_queryButton->setCursor(Qt::PointingHandCursor);
     m_queryButton->setToolTip(QStringLiteral("按当前条件重新查询（服务端分页，回到第 1 页）"));
@@ -503,7 +507,6 @@ void OmcModulePage::buildFilterCard(QVBoxLayout *root)
 
     m_resetButton = new QPushButton(QStringLiteral("重置"), filterCard);
     m_resetButton->setObjectName(QStringLiteral("ghostButton"));
-    m_resetButton->setFixedHeight(36);
     m_resetButton->setMinimumWidth(64);
     m_resetButton->setCursor(Qt::PointingHandCursor);
     m_resetButton->setToolTip(QStringLiteral("清空查询条件并恢复默认日期范围"));
@@ -530,7 +533,7 @@ void OmcModulePage::buildPaginationBar(QVBoxLayout *cardLayout)
 
     m_pageSizeCombo = new QComboBox(this);
     m_pageSizeCombo->setObjectName(QStringLiteral("filterCombo"));
-    m_pageSizeCombo->setFixedHeight(32);
+    m_pageSizeCombo->setProperty("compact", true);
     m_pageSizeCombo->setMinimumWidth(84);
     m_pageSizeCombo->setCursor(Qt::PointingHandCursor);
     m_pageSizeCombo->setToolTip(QStringLiteral("每页显示的记录条数（接口 limit 参数）"));
@@ -547,7 +550,7 @@ void OmcModulePage::buildPaginationBar(QVBoxLayout *cardLayout)
 
     m_prevButton = new QPushButton(QStringLiteral("上一页"), this);
     m_prevButton->setObjectName(QStringLiteral("ghostButton"));
-    m_prevButton->setFixedHeight(32);
+    m_prevButton->setProperty("compact", true);
     m_prevButton->setCursor(Qt::PointingHandCursor);
     connect(m_prevButton, &QPushButton::clicked, this, &OmcModulePage::onPrevPage);
     bar->addWidget(m_prevButton);
@@ -558,7 +561,7 @@ void OmcModulePage::buildPaginationBar(QVBoxLayout *cardLayout)
 
     m_pageSpin = new QSpinBox(this);
     m_pageSpin->setObjectName(QStringLiteral("pageSpin"));
-    m_pageSpin->setFixedHeight(32);
+    m_pageSpin->setProperty("compact", true);
     m_pageSpin->setFixedWidth(64);
     m_pageSpin->setAlignment(Qt::AlignCenter);
     m_pageSpin->setRange(1, 1);
@@ -574,14 +577,14 @@ void OmcModulePage::buildPaginationBar(QVBoxLayout *cardLayout)
 
     m_nextButton = new QPushButton(QStringLiteral("下一页"), this);
     m_nextButton->setObjectName(QStringLiteral("ghostButton"));
-    m_nextButton->setFixedHeight(32);
+    m_nextButton->setProperty("compact", true);
     m_nextButton->setCursor(Qt::PointingHandCursor);
     connect(m_nextButton, &QPushButton::clicked, this, &OmcModulePage::onNextPage);
     bar->addWidget(m_nextButton);
 
     m_refreshButton = new QPushButton(QStringLiteral("刷新"), this);
     m_refreshButton->setObjectName(QStringLiteral("ghostButton"));
-    m_refreshButton->setFixedHeight(32);
+    m_refreshButton->setProperty("compact", true);
     m_refreshButton->setCursor(Qt::PointingHandCursor);
     m_refreshButton->setToolTip(QStringLiteral("按当前条件与页码重新加载数据"));
     connect(m_refreshButton, &QPushButton::clicked, this, [this]() {
@@ -652,9 +655,437 @@ QString OmcModulePage::actionLabel(const QString &actionId)
         return QStringLiteral("作废账号");
     if (actionId == QLatin1String("permissions"))
         return QStringLiteral("权限配置");
+    if (actionId == QLatin1String("roles"))
+        return QStringLiteral("角色授权");
     if (actionId == QLatin1String("export"))
         return QStringLiteral("导出");
+    if (actionId == QLatin1String("child_create"))
+        return QStringLiteral("新增子记录");
+    if (actionId == QLatin1String("child_edit"))
+        return QStringLiteral("修改子记录");
+    if (actionId == QLatin1String("child_delete"))
+        return QStringLiteral("删除子记录");
     return actionId;
+}
+
+QString OmcModulePage::actionDisplayLabel(const QString &actionId) const
+{
+    const OmcApiActionDef actionDef = m_def ? m_def->api.actions.value(actionId) : OmcApiActionDef();
+    return actionDef.label.isEmpty() ? actionLabel(actionId) : actionDef.label;
+}
+
+bool OmcModulePage::actionVisible(const QString &actionId, const QJsonObject &record) const
+{
+    const OmcApiActionDef actionDef = m_def ? m_def->api.actions.value(actionId) : OmcApiActionDef();
+    if (actionDef.whenField.isEmpty() || actionDef.whenPrefixes.isEmpty())
+        return true;
+    const QString value = record.value(actionDef.whenField).toString();
+    bool matched = false;
+    for (const QString &prefix : actionDef.whenPrefixes) {
+        if (!prefix.isEmpty() && value.startsWith(prefix)) {
+            matched = true;
+            break;
+        }
+    }
+    return actionDef.whenNegate ? !matched : matched;
+}
+
+QString OmcModulePage::childLabel() const
+{
+    if (m_def && !m_def->child.label.isEmpty())
+        return m_def->child.label;
+    return QStringLiteral("子记录");
+}
+
+bool OmcModulePage::hasChildModule() const
+{
+    if (!m_def || m_def->child.module.isEmpty() || m_def->child.foreignKey.isEmpty() || !m_config)
+        return false;
+    return m_config->module(m_def->child.module) != nullptr;
+}
+
+QList<QJsonObject> OmcModulePage::fetchChildRecords(qint64 parentId, QString *error) const
+{
+    if (error)
+        error->clear();
+    if (!hasChildModule() || !m_store)
+        return {};
+    RecordQuery query;
+    query.filters.insert(m_def->child.foreignKey, QString::number(parentId));
+    query.limit = -1;
+    return m_store->queryPage(m_def->child.module, query, error).rows;
+}
+
+const OmcLinkDef *OmcModulePage::linkForAction(const QString &actionId) const
+{
+    if (!m_def || actionId.isEmpty())
+        return nullptr;
+    for (const OmcLinkDef &link : m_def->links) {
+        if (!link.action.isEmpty() && link.action == actionId)
+            return &link;
+    }
+    return nullptr;
+}
+
+const OmcLinkDef *OmcModulePage::linkForCountField(const QString &fieldKey) const
+{
+    if (!m_def || fieldKey.isEmpty())
+        return nullptr;
+    for (const OmcLinkDef &link : m_def->links) {
+        if (!link.countField.isEmpty() && link.countField == fieldKey)
+            return &link;
+    }
+    return nullptr;
+}
+
+QList<QJsonObject> OmcModulePage::fetchLinkRecords(const OmcLinkDef &link, const QJsonObject &parent,
+                                                   QString *error) const
+{
+    if (error)
+        error->clear();
+    if (!m_store)
+        return {};
+    const QString parentValue = link.parentField.isEmpty()
+        ? parent.value(QStringLiteral("id")).toVariant().toString()
+        : parent.value(link.parentField).toVariant().toString();
+    RecordQuery query;
+    if (!link.foreignKey.isEmpty() && !parentValue.isEmpty())
+        query.filters.insert(link.foreignKey, parentValue);
+    query.limit = -1;
+    return m_store->queryPage(link.module, query, error).rows;
+}
+
+void OmcModulePage::runLinkAction(const QString &actionId)
+{
+    const OmcLinkDef *link = linkForAction(actionId);
+    if (!link || !m_store || !m_viewModel)
+        return;
+    const OmcModuleDef *targetDef = m_config ? m_config->module(link->module) : nullptr;
+    if (!targetDef) {
+        showToast(QStringLiteral("未配置关联模块：%1").arg(link->module), true);
+        return;
+    }
+    const QJsonObject parent = selectedRecord();
+    const qint64 parentId = parent.value(QStringLiteral("id")).toVariant().toLongLong();
+    if (parentId <= 0) {
+        showToast(QStringLiteral("请先选择一条%1").arg(m_def->schema.labelOrDefault()), true);
+        return;
+    }
+    const QString parentDisplay = m_def->schema.displayValue(parent);
+    const QString actionLabelText = actionDisplayLabel(actionId);
+    const QString linkLabel = link->title.isEmpty() ? actionLabelText : link->title;
+
+    // ---------------------------------------------------------------- 新增子记录（新增产品信息 / 新增交易员信息 / 新增绑定资金账户）
+    if (link->create) {
+        QJsonObject prefill = targetDef->api.createDefaults;
+        const QString foreignValue = link->parentField.isEmpty()
+            ? QString::number(parentId)
+            : parent.value(link->parentField).toVariant().toString();
+        if (!link->foreignKey.isEmpty() && !foreignValue.isEmpty())
+            prefill.insert(link->foreignKey, foreignValue);
+        if (!link->parentIdKey.isEmpty())
+            prefill.insert(link->parentIdKey, parentId);
+        for (auto it = link->inherit.constBegin(); it != link->inherit.constEnd(); ++it) {
+            if (parent.contains(it.value()))
+                prefill.insert(it.key(), parent.value(it.value()));
+        }
+        RecordEditDialog dialog(targetDef->schema, RecordEditDialog::Mode::Create, this);
+        dialog.setConfirmationsEnabled(m_confirmationsEnabled);
+        dialog.setRecord(prefill);
+        if (dialog.exec() != QDialog::Accepted)
+            return;
+        QJsonObject payload = prefill;
+        const QJsonObject values = dialog.values();
+        for (auto it = values.constBegin(); it != values.constEnd(); ++it)
+            payload.insert(it.key(), it.value());
+        // 外键 / 父记录 id / 继承字段始终以父记录为准，避免被表单空值覆盖
+        if (!link->foreignKey.isEmpty() && !foreignValue.isEmpty())
+            payload.insert(link->foreignKey, foreignValue);
+        if (!link->parentIdKey.isEmpty())
+            payload.insert(link->parentIdKey, parentId);
+        for (auto it = link->inherit.constBegin(); it != link->inherit.constEnd(); ++it) {
+            if (prefill.contains(it.key()))
+                payload.insert(it.key(), prefill.value(it.key()));
+        }
+        RecordRepository *repo = m_store->repository(link->module);
+        QString error;
+        if (!repo || !repo->insert(payload, &error)) {
+            showToast(QStringLiteral("%1失败：%2")
+                          .arg(actionLabelText, error.isEmpty() ? QStringLiteral("存储不可用") : error),
+                      true);
+            return;
+        }
+        showToast(QStringLiteral("%1成功：「%2」").arg(actionLabelText,
+                                                    targetDef->schema.displayValue(payload)));
+        refreshAfterLinkChange(*link, parentId);
+        return;
+    }
+
+    // ---------------------------------------------------------------- 绑定 / 解除绑定（可勾选关联列表）
+    if (!link->bind) {
+        showToast(QStringLiteral("暂不支持的关联操作：%1").arg(actionId), true);
+        return;
+    }
+
+    QList<QJsonObject> rows;
+    QList<qint64> boundIds;
+    QString error;
+    OmcApiClient *client = isOnline() ? m_store->apiClient() : nullptr;
+    if (client && !link->queryPath.isEmpty()) {
+        QMultiMap<QString, QString> params;
+        for (auto it = targetDef->api.fixedQuery.constBegin(); it != targetDef->api.fixedQuery.constEnd(); ++it)
+            params.insert(it.key(), it.value());
+        if (!link->queryKey.isEmpty())
+            params.insert(link->queryKey, QString::number(parentId));
+        const OmcApiResponse response = client->get(link->queryPath, params);
+        if (!response.ok()) {
+            showToast(QStringLiteral("读取%1失败：%2").arg(linkLabel, response.message()), true);
+            return;
+        }
+        for (const QJsonValue &value : response.data) {
+            const QJsonObject row = value.toObject();
+            rows.append(row);
+            const qint64 rowId = row.value(link->idField).toVariant().toLongLong();
+            const bool bound = link->boundField.isEmpty()
+                ? true
+                : row.value(link->boundField).toVariant().toLongLong() == parentId
+                      || row.value(QStringLiteral("is_binding")).toInt() > 0;
+            if (bound && rowId > 0)
+                boundIds.append(rowId);
+        }
+    } else {
+        rows = fetchLinkRecords(*link, parent, &error);
+        if (!error.isEmpty()) {
+            showToast(QStringLiteral("读取%1失败：%2").arg(linkLabel, error), true);
+            return;
+        }
+        for (const QJsonObject &row : rows) {
+            const qint64 rowId = row.value(link->idField).toVariant().toLongLong();
+            if (rowId <= 0 || rowId == parentId)
+                continue;
+            bool bound = true;
+            if (!link->boundField.isEmpty())
+                bound = row.value(link->boundField).toVariant().toLongLong() == parentId;
+            if (bound)
+                boundIds.append(rowId);
+        }
+        // 候选列表去掉自身（如大V交易员绑定列表）
+        rows.erase(std::remove_if(rows.begin(), rows.end(), [parentId, link](const QJsonObject &row) {
+                       return row.value(link->idField).toVariant().toLongLong() == parentId;
+                   }),
+                   rows.end());
+    }
+
+    if (rows.isEmpty()) {
+        alertMessage(QStringLiteral("提示"),
+                     link->emptyHint.isEmpty()
+                         ? QStringLiteral("暂无可选的%1").arg(linkLabel)
+                         : link->emptyHint);
+        return;
+    }
+
+    const QString subtitle = link->unbindOnly
+        ? QStringLiteral("勾选需要解除绑定的记录后点击「解除绑定」，未勾选的记录保持绑定。")
+        : QStringLiteral("勾选需要绑定的记录后点击「保存」，取消勾选即解除绑定。");
+    RelationPickerDialog picker(targetDef->schema, linkLabel, subtitle, this);
+    picker.setColumns(link->columns);
+    picker.setRecords(rows, link->idField, boundIds);
+    picker.setPrimaryButtonText(link->unbindOnly ? QStringLiteral("解除绑定") : QStringLiteral("保存"));
+    if (picker.exec() != QDialog::Accepted)
+        return;
+    const QList<qint64> checked = picker.checkedIds();
+
+    // 在线模式：提交绑定关系（解除绑定提交保留列表）
+    if (client && !link->updatePath.isEmpty()) {
+        QJsonArray idList;
+        if (link->unbindOnly) {
+            for (const qint64 id : boundIds) {
+                if (!checked.contains(id))
+                    idList.append(id);
+            }
+        } else {
+            for (const qint64 id : checked)
+                idList.append(id);
+        }
+        QJsonObject body;
+        body.insert(link->updateKey.isEmpty() ? QStringLiteral("trader_id") : link->updateKey, parentId);
+        body.insert(link->listKey.isEmpty() ? QStringLiteral("account_id_list") : link->listKey, idList);
+        QMultiMap<QString, QString> params;
+        if (!link->updateSpecial.isEmpty())
+            params.insert(QStringLiteral("special_update"), link->updateSpecial);
+        const OmcApiResponse response = client->put(link->updatePath, body, params);
+        if (!response.ok()) {
+            showToast(QStringLiteral("%1失败：%2").arg(actionLabelText, response.message()), true);
+            return;
+        }
+        showToast(QStringLiteral("%1成功").arg(actionLabelText));
+        m_viewModel->reload();
+        return;
+    }
+
+    // 离线模式：本地更新关联字段
+    RecordRepository *repo = m_store->repository(link->module);
+    if (!repo) {
+        showToast(QStringLiteral("存储不可用，无法更新%1").arg(linkLabel), true);
+        return;
+    }
+    bool changed = false;
+    for (const QJsonObject &row : rows) {
+        const qint64 rowId = row.value(link->idField).toVariant().toLongLong();
+        if (rowId <= 0)
+            continue;
+        if (link->unbindOnly) {
+            if (!checked.contains(rowId))
+                continue;
+            QJsonObject updated = row;
+            for (const QString &key : link->clearFields) {
+                const Field *field = targetDef->schema.field(key);
+                if (field && (field->type == FieldType::Int || field->type == FieldType::Double))
+                    updated.insert(key, 0);
+                else
+                    updated.insert(key, QString());
+            }
+            if (!repo->update(updated, &error)) {
+                showToast(QStringLiteral("%1失败：%2").arg(actionLabelText, error), true);
+                return;
+            }
+            changed = true;
+        } else if (!link->boundField.isEmpty()) {
+            const bool shouldBind = checked.contains(rowId);
+            const bool isBound = row.value(link->boundField).toVariant().toLongLong() == parentId;
+            if (shouldBind == isBound)
+                continue;
+            QJsonObject updated = row;
+            updated.insert(link->boundField, shouldBind ? QJsonValue(parentId) : QJsonValue(0));
+            if (!repo->update(updated, &error)) {
+                showToast(QStringLiteral("%1失败：%2").arg(actionLabelText, error), true);
+                return;
+            }
+            changed = true;
+        }
+    }
+    Q_UNUSED(changed);
+    showToast(QStringLiteral("%1成功").arg(actionLabelText));
+    refreshAfterLinkChange(*link, parentId);
+}
+
+void OmcModulePage::showLinkRecords(const OmcLinkDef &link, qint64 parentId)
+{
+    if (!m_store || !m_viewModel)
+        return;
+    const OmcModuleDef *targetDef = m_config ? m_config->module(link.module) : nullptr;
+    if (!targetDef)
+        return;
+    const std::optional<QJsonObject> parent = m_viewModel->recordById(parentId);
+    if (!parent) {
+        showToast(QStringLiteral("该%1不存在或已被删除").arg(m_def->schema.labelOrDefault()), true);
+        return;
+    }
+    QString error;
+    const QList<QJsonObject> rows = fetchLinkRecords(link, *parent, &error);
+    if (!error.isEmpty()) {
+        showToast(QStringLiteral("读取%1失败：%2").arg(link.title.isEmpty() ? link.module : link.title, error),
+                  true);
+        return;
+    }
+    if (rows.isEmpty()) {
+        alertMessage(QStringLiteral("提示"),
+                     link.emptyHint.isEmpty()
+                         ? QStringLiteral("暂无%1").arg(link.title.isEmpty() ? link.module : link.title)
+                         : link.emptyHint);
+        return;
+    }
+    const QString title = link.title.isEmpty() ? QStringLiteral("%1情况").arg(targetDef->schema.title) : link.title;
+    const QString subtitle = QStringLiteral("%1「%2」下共 %3 条记录")
+                                 .arg(m_def->schema.labelOrDefault(), m_def->schema.displayValue(*parent))
+                                 .arg(rows.size());
+    ChildRecordPickerDialog picker(targetDef->schema, title, subtitle, this);
+    picker.setPrimaryButtonVisible(false);
+    picker.setRecords(rows);
+    picker.exec();
+}
+
+void OmcModulePage::refreshAfterLinkChange(const OmcLinkDef &link, qint64 parentId)
+{
+    if (!m_viewModel)
+        return;
+    if (!isOnline() && !link.countField.isEmpty() && m_store) {
+        const std::optional<QJsonObject> parent = m_viewModel->recordById(parentId);
+        if (parent) {
+            QString error;
+            const QList<QJsonObject> rows = fetchLinkRecords(link, *parent, &error);
+            if (error.isEmpty()) {
+                QJsonObject updated = *parent;
+                updated.insert(link.countField, rows.size());
+                if (RecordRepository *repo = m_store->repository(m_def->key))
+                    repo->update(updated, &error);
+            }
+        }
+    }
+    m_viewModel->reload();
+}
+
+QMenu *OmcModulePage::buildContextMenu(QWidget *parent)
+{
+    auto *menu = new QMenu(parent ? parent : this);
+    menu->setObjectName(QStringLiteral("contextMenu"));
+    if (!m_viewModel || !m_def)
+        return menu;
+    const qint64 currentId = m_viewModel->currentId();
+    const QJsonObject record = selectedRecord();
+
+    if (m_def->canEdit && currentId > 0) {
+        QAction *editAction = menu->addAction(QStringLiteral("修改信息"));
+        connect(editAction, &QAction::triggered, this, [this, currentId]() { openEditDialog(currentId); });
+    }
+    if (!m_def->refreshLast) {
+        QAction *refreshAction = menu->addAction(QStringLiteral("刷新表单"));
+        connect(refreshAction, &QAction::triggered, this, [this]() { m_viewModel->reload(); });
+    }
+
+    // 行级操作统一收进右键菜单（与原版 OMC 一致）：删除（仅角色等支持删除的模块）+ 配置的业务动作
+    bool hasRowActions = false;
+    if (m_def->canDelete && currentId > 0) {
+        menu->addSeparator();
+        hasRowActions = true;
+        QAction *deleteAction = menu->addAction(
+            QStringLiteral("删除%1").arg(m_def->schema.labelOrDefault()));
+        connect(deleteAction, &QAction::triggered, this, &OmcModulePage::onDeleteClicked);
+    }
+    for (const QString &actionId : m_def->actions) {
+        if (actionId == QLatin1String("export"))
+            continue;
+        if (!actionVisible(actionId, record))
+            continue;
+        if (!hasRowActions) {
+            menu->addSeparator();
+            hasRowActions = true;
+        }
+        QAction *action = menu->addAction(actionDisplayLabel(actionId));
+        connect(action, &QAction::triggered, this, [this, actionId]() { runAction(actionId); });
+    }
+    if (m_def->refreshLast) {
+        if (hasRowActions)
+            menu->addSeparator();
+        QAction *refreshAction = menu->addAction(QStringLiteral("刷新表单"));
+        connect(refreshAction, &QAction::triggered, this, [this]() { m_viewModel->reload(); });
+    }
+    return menu;
+}
+
+void OmcModulePage::onTableContextMenuRequested(const QPoint &pos)
+{
+    if (!m_viewModel || !m_table)
+        return;
+    const QModelIndex index = m_table->indexAt(pos);
+    if (index.isValid()) {
+        const qint64 id = index.data(RecordTableModel::RecordIdRole).toLongLong();
+        if (id > 0 && id != m_viewModel->currentId())
+            m_viewModel->setCurrentRecord(id);
+    }
+
+    std::unique_ptr<QMenu> menu(buildContextMenu(this));
+    menu->exec(m_table->viewport()->mapToGlobal(pos));
 }
 
 void OmcModulePage::repolish(QWidget *widget)
@@ -847,7 +1278,11 @@ void OmcModulePage::applyQuery()
         if (data.isValid() && !data.toString().isEmpty())
             query.filters.insert(it.key(), data.toString());
     }
+    // setQuery 在条件未变化时不会重复请求；点击「查询」/「重置」仍应强制刷新一次
+    const RecordQuery before = m_viewModel->query();
     m_viewModel->setQuery(query);
+    if (m_viewModel->query() == before)
+        m_viewModel->reload();
     ensureSelectionIfNeeded();
 }
 
@@ -932,11 +1367,7 @@ void OmcModulePage::syncTableSelection()
 
 void OmcModulePage::updateActionState()
 {
-    const bool hasSelection = m_viewModel && m_viewModel->currentId() > 0;
-    if (m_deleteButton)
-        m_deleteButton->setEnabled(hasSelection);
-    for (QPushButton *button : std::as_const(m_actionButtons))
-        button->setEnabled(hasSelection);
+    // 行级操作已统一收敛到表格右键菜单，顶部仅保留全局的新建 / 导出按钮
 }
 
 void OmcModulePage::updateStatus()
@@ -1055,6 +1486,17 @@ void OmcModulePage::openCreateDialog()
 {
     if (!m_viewModel || !m_def->canCreate)
         return;
+    // 角色模块走独立 RBAC 编辑器：角色信息与功能权限同屏配置、一次保存
+    if (m_def->api.actions.contains(QStringLiteral("permissions"))) {
+        RbacRoleEditor dialog(m_def, m_config, m_store, RbacRoleEditor::Mode::Create,
+                              QJsonObject(), this);
+        dialog.setConfirmationsEnabled(m_confirmationsEnabled);
+        if (dialog.exec() == QDialog::Accepted)
+            showToast(QStringLiteral("已新建「%1」并配置 %2 项权限")
+                          .arg(m_def->schema.displayValue(dialog.formValues()))
+                          .arg(dialog.selectedPermissionIds().size()));
+        return;
+    }
     RecordEditDialog dialog(m_def->schema, RecordEditDialog::Mode::Create, this);
     dialog.setConfirmationsEnabled(m_confirmationsEnabled);
     if (dialog.exec() != QDialog::Accepted)
@@ -1075,6 +1517,15 @@ void OmcModulePage::openEditDialog(qint64 id)
         return;
     }
     const bool editable = m_def->canEdit;
+    if (editable && m_def->api.actions.contains(QStringLiteral("permissions"))) {
+        RbacRoleEditor dialog(m_def, m_config, m_store, RbacRoleEditor::Mode::Edit, *record, this);
+        dialog.setConfirmationsEnabled(m_confirmationsEnabled);
+        if (dialog.exec() == QDialog::Accepted)
+            showToast(QStringLiteral("已保存「%1」的角色信息与 %2 项权限")
+                          .arg(m_def->schema.displayValue(dialog.formValues()))
+                          .arg(dialog.selectedPermissionIds().size()));
+        return;
+    }
     RecordEditDialog dialog(m_def->schema, RecordEditDialog::Mode::Edit, this);
     dialog.setConfirmationsEnabled(m_confirmationsEnabled);
     dialog.setDeleteVisible(m_def->canDelete);
@@ -1114,10 +1565,12 @@ void OmcModulePage::onDeleteClicked()
     const std::optional<QJsonObject> record = m_viewModel->currentRecord();
     if (id <= 0 || !record)
         return;
+    QString warning = QStringLiteral("确定要删除「%1」吗？删除后无法恢复。")
+                          .arg(m_def->schema.displayValue(*record));
+    if (m_def->api.actions.contains(QStringLiteral("permissions")))
+        warning += QStringLiteral("\n\n注意：删除角色不会自动回收已授权用户的角色绑定，请先确认相关用户已改用其它角色。");
     if (!confirmAction(QStringLiteral("删除%1").arg(m_def->schema.labelOrDefault()),
-                       QStringLiteral("确定要删除「%1」吗？删除后无法恢复。")
-                           .arg(m_def->schema.displayValue(*record)),
-                       QStringLiteral("删除"))) {
+                       warning, QStringLiteral("删除"))) {
         return;
     }
     m_viewModel->deleteRecord(id);
@@ -1162,15 +1615,27 @@ void OmcModulePage::runAction(const QString &actionId)
             remote = dynamic_cast<OmcRemoteRepository *>(repo);
     }
 
+    if (actionId == QLatin1String("child_create") || actionId == QLatin1String("child_edit")
+        || actionId == QLatin1String("child_delete")) {
+        runChildAction(actionId);
+        return;
+    }
+    if (linkForAction(actionId)) {
+        runLinkAction(actionId);
+        return;
+    }
+
     if (actionId == QLatin1String("reset_password")) {
-        QUInputDialog dialog(this);
-        dialog.setMode(QUInputDialog::Mode::Password);
-        dialog.setTitle(QStringLiteral("重置登录密码"));
-        dialog.setLabelText(QStringLiteral("为「%1」设置新的登录密码，长度不少于 6 位。").arg(display));
-        dialog.setMinimumLength(6);
-        if (dialog.exec() != QDialog::Accepted)
+        // 旧版 OMC：重置密码不弹输入框，直接重置为配置的初始密码并置 is_init_pass=1
+        const OmcApiActionDef resetDef = m_def->api.actions.value(actionId);
+        QString password = resetDef.body.value(QStringLiteral("password")).toString();
+        if (password.isEmpty() || password.startsWith(QLatin1Char('$')))
+            password = QStringLiteral("123321");
+        if (!confirmAction(QStringLiteral("重置密码"),
+                           QStringLiteral("确定将「%1」的登录密码重置为初始密码吗？").arg(display),
+                           QStringLiteral("确认重置"))) {
             return;
-        const QString password = dialog.text();
+        }
         if (remote) {
             QJsonObject context;
             context.insert(QStringLiteral("password"), password);
@@ -1186,8 +1651,9 @@ void OmcModulePage::runAction(const QString &actionId)
         QJsonObject updated = record;
         updated.insert(QStringLiteral("password"), password);
         if (m_def->schema.field(QStringLiteral("is_init_pass")))
-            updated.insert(QStringLiteral("is_init_pass"), 0);
+            updated.insert(QStringLiteral("is_init_pass"), 1);
         m_viewModel->updateRecord(id, updated);
+        showToast(QStringLiteral("已重置「%1」的登录密码").arg(display));
         return;
     }
 
@@ -1216,48 +1682,270 @@ void OmcModulePage::runAction(const QString &actionId)
     }
 
     if (actionId == QLatin1String("permissions")) {
-        const QList<OmcPermission> permissions = m_config ? m_config->permissions.value(m_def->key)
-                                                           : QList<OmcPermission>();
+        Rbac::Service service(m_config, m_store);
+        QString catalogError;
+        const QList<OmcPermission> permissions = service.permissions(m_def->key, &catalogError);
         if (permissions.isEmpty()) {
             showToast(QStringLiteral("该角色类型暂无可配置的权限项"), true);
             return;
         }
-        QList<int> currentIds;
-        if (remote) {
-            QString error;
-            currentIds = remote->fetchRolePermissionIds(id, &error);
-            if (!error.isEmpty()) {
-                showToast(QStringLiteral("读取角色权限失败：%1").arg(error), true);
-                return;
-            }
-        } else {
-            currentIds = RolePermissionDialog::parseIds(record.value(QStringLiteral("permission_ids")).toString());
+        QString readError;
+        const QList<int> currentIds = service.rolePermissionIds(m_def->key, id, record, &readError);
+        if (!readError.isEmpty()) {
+            showToast(QStringLiteral("读取角色权限失败：%1，为避免误清空授权，本次不打开配置").arg(readError), true);
+            return;
         }
         RolePermissionDialog dialog(display, permissions, currentIds, this);
+        dialog.setConfirmationsEnabled(m_confirmationsEnabled);
         if (dialog.exec() != QDialog::Accepted)
             return;
-        if (remote) {
-            QJsonArray ids;
-            for (int permissionId : dialog.selectedIds())
-                ids.append(permissionId);
-            QJsonObject context;
-            context.insert(QStringLiteral("permission_id_list"), ids);
-            QString error;
-            if (!remote->executeAction(actionId, record, context, &error)) {
-                showToast(QStringLiteral("保存权限配置失败：%1").arg(error), true);
-                return;
-            }
-            m_viewModel->reload();
-            showToast(QStringLiteral("已更新「%1」的权限配置").arg(display));
+        const Rbac::ChangeSet change = Rbac::diff(currentIds, dialog.selectedIds());
+        if (!Rbac::confirmHighRiskChange(this, change, permissions, m_confirmationsEnabled))
+            return;
+        QString saveError;
+        if (!service.saveRolePermissions(m_def->key, id, dialog.selectedIds(), &saveError)) {
+            showToast(QStringLiteral("保存权限配置失败：%1").arg(saveError), true);
             return;
         }
-        QJsonObject updated = record;
-        updated.insert(QStringLiteral("permission_ids"), RolePermissionDialog::joinIds(dialog.selectedIds()));
-        m_viewModel->updateRecord(id, updated);
+        showToast(QStringLiteral("已更新「%1」的权限配置：%2").arg(display, change.summary(permissions)));
+        return;
+    }
+
+    if (actionId == QLatin1String("roles")) {
+        const OmcApiActionDef rolesAction = m_def->api.actions.value(actionId);
+        if (rolesAction.roleModule.isEmpty()) {
+            showToast(QStringLiteral("「%1」未配置可授权角色类型，无法进行角色授权").arg(display), true);
+            return;
+        }
+        QString categoryError;
+        if (!Rbac::Service(m_config, m_store)
+                 .validateCategoryPair(m_def->key, rolesAction.roleModule, &categoryError)) {
+            showToast(categoryError, true);
+            return;
+        }
+        RbacUserRoleEditor dialog(m_def, rolesAction, m_config, m_store, record, this);
+        dialog.setConfirmationsEnabled(m_confirmationsEnabled);
+        if (dialog.exec() == QDialog::Accepted)
+            showToast(QStringLiteral("已更新「%1」的角色授权").arg(display));
+        else if (!dialog.lastError().isEmpty())
+            showToast(dialog.lastError(), true);
         return;
     }
 
     showToast(QStringLiteral("暂不支持的操作：%1").arg(actionId), true);
+}
+
+void OmcModulePage::runChildAction(const QString &actionId)
+{
+    if (!hasChildModule() || !m_store) {
+        showToast(QStringLiteral("未配置可维护的%1模块").arg(childLabel()), true);
+        return;
+    }
+    const OmcModuleDef *childDef = m_config->module(m_def->child.module);
+    const QJsonObject parent = selectedRecord();
+    const qint64 parentId = parent.value(QStringLiteral("id")).toVariant().toLongLong();
+    if (parentId <= 0) {
+        showToast(QStringLiteral("请先选择一条%1").arg(m_def->schema.labelOrDefault()), true);
+        return;
+    }
+    const QString label = childLabel();
+
+    if (actionId == QLatin1String("child_create")) {
+        QJsonObject prefill = childDef->api.createDefaults;
+        prefill.insert(m_def->child.foreignKey, parentId);
+        for (auto it = m_def->child.inherit.constBegin(); it != m_def->child.inherit.constEnd(); ++it) {
+            if (parent.contains(it.value()))
+                prefill.insert(it.key(), parent.value(it.value()));
+        }
+        RecordEditDialog dialog(childDef->schema, RecordEditDialog::Mode::Create, this);
+        dialog.setConfirmationsEnabled(m_confirmationsEnabled);
+        dialog.setRecord(prefill);
+        if (dialog.exec() != QDialog::Accepted)
+            return;
+        QJsonObject payload = prefill;
+        const QJsonObject values = dialog.values();
+        for (auto it = values.constBegin(); it != values.constEnd(); ++it)
+            payload.insert(it.key(), it.value());
+        // 外键与继承字段始终以父记录为准，避免被表单空值覆盖
+        payload.insert(m_def->child.foreignKey, parentId);
+        for (auto it = m_def->child.inherit.constBegin(); it != m_def->child.inherit.constEnd(); ++it) {
+            if (prefill.contains(it.key()))
+                payload.insert(it.key(), prefill.value(it.key()));
+        }
+        QString error;
+        RecordRepository *repo = m_store->repository(childDef->key);
+        if (!repo || !repo->insert(payload, &error)) {
+            showToast(QStringLiteral("新增%1失败：%2")
+                          .arg(label, error.isEmpty() ? QStringLiteral("存储不可用") : error),
+                      true);
+            return;
+        }
+        showToast(QStringLiteral("已新增%1「%2」").arg(label, childDef->schema.displayValue(payload)));
+        refreshAfterChildChange(parentId);
+        return;
+    }
+
+    QString readError;
+    const QList<QJsonObject> records = fetchChildRecords(parentId, &readError);
+    if (!readError.isEmpty()) {
+        showToast(QStringLiteral("读取%1失败：%2").arg(label, readError), true);
+        return;
+    }
+    if (records.isEmpty()) {
+        alertMessage(QStringLiteral("提示"),
+                     QStringLiteral("该%1暂无%2！请先添加%2！")
+                         .arg(m_def->schema.labelOrDefault(), label));
+        return;
+    }
+
+    const QString title = QStringLiteral("%1情况").arg(label);
+    const QString subtitle = QStringLiteral("%1「%2」下共 %3 个%4")
+                                 .arg(m_def->schema.labelOrDefault(), m_def->schema.displayValue(parent))
+                                 .arg(records.size())
+                                 .arg(label);
+    ChildRecordPickerDialog picker(childDef->schema, title, subtitle, this);
+    picker.setRecords(records);
+
+    if (actionId == QLatin1String("child_edit")) {
+        picker.setPrimaryButtonText(QStringLiteral("修改"));
+        connect(&picker, &ChildRecordPickerDialog::primaryRequested, this,
+                [this, &picker, childDef, parentId, label](qint64 childId) {
+                    QString error;
+                    const QList<QJsonObject> latest = fetchChildRecords(parentId, &error);
+                    if (!error.isEmpty()) {
+                        showToast(QStringLiteral("读取%1失败：%2").arg(label, error), true);
+                        return;
+                    }
+                    QJsonObject account;
+                    for (const QJsonObject &row : latest) {
+                        if (row.value(QStringLiteral("id")).toVariant().toLongLong() == childId) {
+                            account = row;
+                            break;
+                        }
+                    }
+                    if (account.isEmpty())
+                        return;
+                    RecordEditDialog dialog(childDef->schema, RecordEditDialog::Mode::Edit, &picker);
+                    dialog.setConfirmationsEnabled(m_confirmationsEnabled);
+                    dialog.setDeleteVisible(false);
+                    dialog.setRecord(account);
+                    for (const QString &key : m_def->child.immutableInEdit) {
+                        if (QWidget *editor = dialog.editor(key))
+                            editor->setEnabled(false);
+                    }
+                    if (dialog.exec() != QDialog::Accepted)
+                        return;
+                    QJsonObject payload = account;
+                    const QJsonObject values = dialog.values();
+                    for (auto it = values.constBegin(); it != values.constEnd(); ++it)
+                        payload.insert(it.key(), it.value());
+                    for (const QString &key : m_def->child.immutableInEdit)
+                        payload.insert(key, account.value(key));
+                    payload.insert(m_def->child.foreignKey, parentId);
+                    RecordRepository *repo = m_store->repository(childDef->key);
+                    QString updateError;
+                    if (!repo || !repo->update(payload, &updateError)) {
+                        showToast(QStringLiteral("修改%1失败：%2")
+                                      .arg(label, updateError.isEmpty() ? QStringLiteral("存储不可用")
+                                                                        : updateError),
+                                  true);
+                        return;
+                    }
+                    showToast(QStringLiteral("已更新%1「%2」")
+                                  .arg(label, childDef->schema.displayValue(payload)));
+                    refreshAfterChildChange(parentId);
+                    QString refreshError;
+                    picker.setRecords(fetchChildRecords(parentId, &refreshError));
+                });
+    } else if (actionId == QLatin1String("child_delete")) {
+        picker.setPrimaryButtonText(QStringLiteral("删除"));
+        connect(&picker, &ChildRecordPickerDialog::primaryRequested, this,
+                [this, &picker, childDef, parentId, label](qint64 childId) {
+                    QString error;
+                    const QList<QJsonObject> latest = fetchChildRecords(parentId, &error);
+                    if (!error.isEmpty()) {
+                        showToast(QStringLiteral("读取%1失败：%2").arg(label, error), true);
+                        return;
+                    }
+                    QJsonObject account;
+                    for (const QJsonObject &row : latest) {
+                        if (row.value(QStringLiteral("id")).toVariant().toLongLong() == childId) {
+                            account = row;
+                            break;
+                        }
+                    }
+                    if (account.isEmpty())
+                        return;
+                    const QString display = childDef->schema.displayValue(account);
+                    if (!confirmAction(QStringLiteral("删除%1").arg(label),
+                                       QStringLiteral("是否确定删除%1「%2」信息？删除后无法恢复。")
+                                           .arg(label, display),
+                                       QStringLiteral("确定"))) {
+                        return;
+                    }
+                    RecordRepository *repo = m_store->repository(childDef->key);
+                    QString removeError;
+                    if (!repo || !repo->remove(childId, &removeError)) {
+                        showToast(QStringLiteral("删除%1失败：%2")
+                                      .arg(label, removeError.isEmpty() ? QStringLiteral("存储不可用")
+                                                                        : removeError),
+                                  true);
+                        return;
+                    }
+                    showToast(QStringLiteral("已删除%1「%2」").arg(label, display));
+                    refreshAfterChildChange(parentId);
+                    QString refreshError;
+                    picker.setRecords(fetchChildRecords(parentId, &refreshError));
+                });
+    }
+    picker.exec();
+}
+
+void OmcModulePage::showChildRecords(qint64 parentId)
+{
+    if (!hasChildModule() || !m_store || !m_viewModel)
+        return;
+    const OmcModuleDef *childDef = m_config->module(m_def->child.module);
+    const std::optional<QJsonObject> parent = m_viewModel->recordById(parentId);
+    if (!parent) {
+        showToast(QStringLiteral("该%1不存在或已被删除").arg(m_def->schema.labelOrDefault()), true);
+        return;
+    }
+    QString error;
+    const QList<QJsonObject> records = fetchChildRecords(parentId, &error);
+    if (!error.isEmpty()) {
+        showToast(QStringLiteral("读取%1失败：%2").arg(childLabel(), error), true);
+        return;
+    }
+    const QString label = childLabel();
+    const QString subtitle = QStringLiteral("%1「%2」下共 %3 个%4")
+                                 .arg(m_def->schema.labelOrDefault(), m_def->schema.displayValue(*parent))
+                                 .arg(records.size())
+                                 .arg(label);
+    ChildRecordPickerDialog picker(childDef->schema, QStringLiteral("%1情况").arg(label), subtitle, this);
+    picker.setPrimaryButtonVisible(false);
+    picker.setRecords(records);
+    picker.exec();
+}
+
+void OmcModulePage::refreshAfterChildChange(qint64 parentId)
+{
+    if (!m_viewModel)
+        return;
+    if (!isOnline() && !m_def->child.countField.isEmpty() && m_store) {
+        QString error;
+        const QList<QJsonObject> children = fetchChildRecords(parentId, &error);
+        if (error.isEmpty()) {
+            const std::optional<QJsonObject> parent = m_viewModel->recordById(parentId);
+            if (parent) {
+                QJsonObject updated = *parent;
+                updated.insert(m_def->child.countField, children.size());
+                if (RecordRepository *repo = m_store->repository(m_def->key))
+                    repo->update(updated, &error);
+            }
+        }
+    }
+    m_viewModel->reload();
 }
 
 void OmcModulePage::onOperationSucceeded(const QString &message)

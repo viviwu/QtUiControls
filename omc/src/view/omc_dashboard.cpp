@@ -8,6 +8,7 @@
 
 #include "app/omc_store.h"
 #include "storage/record_repository.h"
+#include "view/omc_theme.h"
 
 #include <QAbstractButton>
 #include <QDateTime>
@@ -60,14 +61,16 @@ protected:
         painter.setRenderHint(QPainter::Antialiasing, true);
 
         const QRectF card = QRectF(rect()).adjusted(0.5, 0.5, -0.5, -0.5);
-        painter.setPen(QPen(m_hover ? QColor(QStringLiteral("#C7DBFF")) : QColor(QStringLiteral("#EEF1F5")), 1));
-        painter.setBrush(m_hover ? QColor(QStringLiteral("#F5F8FF")) : QColor(QStringLiteral("#FAFBFD")));
+        painter.setPen(QPen(m_hover ? QColor(OmcTheme::color("brandBorder"))
+                                    : QColor(OmcTheme::color("borderSubtle")), 1));
+        painter.setBrush(m_hover ? QColor(OmcTheme::color("brandSoft"))
+                                 : QColor(OmcTheme::color("surfaceRowAlt")));
         painter.drawRoundedRect(card, 12, 12);
 
         const QRectF iconRect(12, (height() - 36) / 2.0, 36, 36);
         QLinearGradient gradient(iconRect.topLeft(), iconRect.bottomRight());
-        gradient.setColorAt(0.0, QColor(QStringLiteral("#3B82F6")));
-        gradient.setColorAt(1.0, QColor(QStringLiteral("#1D4ED8")));
+        gradient.setColorAt(0.0, QColor(OmcTheme::color("brand")));
+        gradient.setColorAt(1.0, QColor(OmcTheme::color("brandPrimaryHover")));
         painter.setPen(Qt::NoPen);
         painter.setBrush(gradient);
         painter.drawRoundedRect(iconRect, 10, 10);
@@ -85,7 +88,7 @@ protected:
         titleFont.setPointSizeF(12.5);
         titleFont.setWeight(QFont::DemiBold);
         painter.setFont(titleFont);
-        painter.setPen(QColor(QStringLiteral("#101828")));
+        painter.setPen(QColor(OmcTheme::color("text")));
         const QFontMetricsF titleMetrics(titleFont);
         painter.drawText(QRectF(textX, 16, textWidth, 20), Qt::AlignLeft | Qt::AlignVCenter,
                          titleMetrics.elidedText(m_title, Qt::ElideRight, textWidth));
@@ -93,7 +96,7 @@ protected:
         QFont subFont = font();
         subFont.setPointSizeF(10.5);
         painter.setFont(subFont);
-        painter.setPen(QColor(QStringLiteral("#98A2B3")));
+        painter.setPen(QColor(OmcTheme::color("textFaint")));
         const QFontMetricsF subMetrics(subFont);
         painter.drawText(QRectF(textX, 38, textWidth, 18), Qt::AlignLeft | Qt::AlignVCenter,
                          subMetrics.elidedText(m_subtitle, Qt::ElideRight, textWidth));
@@ -207,7 +210,7 @@ OmcDashboard::OmcDashboard(const OmcConfig *config, OmcStore *store, const OmcUs
     auto *statsRow = new QHBoxLayout;
     statsRow->setContentsMargins(0, 0, 0, 0);
     statsRow->setSpacing(14);
-    statsRow->addWidget(createStatCard(QStringLiteral("模"), QStringLiteral("blue"),
+    statsRow->addWidget(createStatCard(QStringLiteral("模"), QStringLiteral("brand"),
                                        QStringLiteral("业务模块"), QStringLiteral("覆盖 6 大业务域"), &m_moduleCount));
     statsRow->addWidget(createStatCard(QStringLiteral("员"), QStringLiteral("green"),
                                        QStringLiteral("个人交易员"), QStringLiteral("账号授权与状态管理"), &m_traderCount));

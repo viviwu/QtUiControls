@@ -113,19 +113,39 @@ void TestAddressBook::configAndSeed()
     QVERIFY(config.seedFile.endsWith(QStringLiteral("addressbook.seed.json")));
     QVERIFY(QFileInfo::exists(config.seedFile));
 
-    QCOMPARE(schema.fields.size(), 14);
+    QCOMPARE(schema.fields.size(), 15);
     QCOMPARE(schema.primaryKey(), QStringLiteral("id"));
-    QCOMPARE(schema.tableFields().size(), 10);
+    QCOMPARE(schema.tableFields().size(), 11);
     QCOMPARE(schema.searchFieldKeys().size(), 7);
 
     const Field *idField = schema.field(QStringLiteral("id"));
     QVERIFY(idField && idField->type == FieldType::Int && !idField->isEditable);
     QVERIFY(idField->autoFill == AutoFill::PrimaryKey);
+    // 数字枚举：0=未知 / 1=男 / 2=女 / 3=其他，存储 int，界面显示 label
     const Field *gender = schema.field(QStringLiteral("gender"));
-    QVERIFY(gender && gender->type == FieldType::Enum && gender->isRequired && gender->isEditable);
-    QCOMPARE(gender->options, (QStringList{QStringLiteral("男"), QStringLiteral("女"), QStringLiteral("其他")}));
+    QVERIFY(gender && gender->type == FieldType::Enum && gender->isEditable);
+    QCOMPARE(gender->enumOptions.size(), 4);
+    QCOMPARE(gender->enumOptions.at(0).value, 0);
+    QCOMPARE(gender->enumOptions.at(0).label, QStringLiteral("未知"));
+    QCOMPARE(gender->enumOptions.at(1).value, 1);
+    QCOMPARE(gender->enumOptions.at(1).label, QStringLiteral("男"));
+    QCOMPARE(gender->enumOptions.at(2).value, 2);
+    QCOMPARE(gender->enumOptions.at(2).label, QStringLiteral("女"));
+    QCOMPARE(gender->enumOptions.at(3).value, 3);
+    QCOMPARE(gender->enumOptions.at(3).label, QStringLiteral("其他"));
+    QCOMPARE(gender->enumFallbackValue(), 0);
     QVERIFY(gender->tableStyle == TableStyle::Badge);
     QVERIFY(gender->isTableVisible);
+    QVERIFY(gender->options.isEmpty());
+    // 字符串枚举（OptionStr）：有限候选词数组，原样存储
+    const Field *source = schema.field(QStringLiteral("source"));
+    QVERIFY(source && source->type == FieldType::OptionStr && source->isRequired && source->isEditable);
+    QCOMPARE(source->options, (QStringList{QStringLiteral("手动录入"), QStringLiteral("名片扫描"),
+                                           QStringLiteral("批量导入"), QStringLiteral("接口同步")}));
+    QVERIFY(source->optionFallback().isEmpty());
+    QVERIFY(source->tableStyle == TableStyle::Badge);
+    QVERIFY(source->isTableVisible);
+    QVERIFY(source->enumOptions.isEmpty());
     const Field *email = schema.field(QStringLiteral("email"));
     QVERIFY(email && !email->isTableVisible && email->type == FieldType::String && !email->regexPattern.isEmpty());
     const Field *rating = schema.field(QStringLiteral("rating"));
@@ -154,22 +174,37 @@ void TestAddressBook::configAndSeed()
         QVERIFY(RecordValidator::validateRecord(schema, record).isEmpty());
         QVERIFY(RecordLifecycle::primaryKeyOf(schema, record) > 0);
         QVERIFY(QDateTime::fromString(record.value(QStringLiteral("createdAt")).toString(), Qt::ISODate).isValid());
+        QVERIFY(record.value(QStringLiteral("gender")).isDouble());
+        QVERIFY(!record.value(QStringLiteral("source")).toString().isEmpty());
     }
+    QCOMPARE(all.at(0).value(QStringLiteral("gender")).toInt(), 2);
+    QCOMPARE(all.at(0).value(QStringLiteral("source")).toString(), QStringLiteral("手动录入"));
 
-    // 搜索：多关键词 AND、跨字段、ASCII 大小写不敏感、枚举字段可搜索
+    // 搜索：多关键词 AND、跨字段、ASCII 大小写不敏感、OptionStr 候选词可搜索
     QCOMPARE(repo->list(QStringLiteral("云杉"), &error).size(), 2);
     QCOMPARE(repo->list(QStringLiteral("云杉 后端"), &error).size(), 1);
     QCOMPARE(repo->list(QStringLiteral("星海"), &error).size(), 2);
     QCOMPARE(repo->list(QStringLiteral("LIN.XIAOWEN"), &error).size(), 1);
-    QCOMPARE(repo->list(QStringLiteral("女"), &error).size(), 5);
-    QCOMPARE(repo->list(QStringLiteral("女 星海"), &error).size(), 2);
+    QCOMPARE(repo->list(QStringLiteral("名片扫描"), &error).size(), 3);
+    QCOMPARE(repo->list(QStringLiteral("接口同步"), &error).size(), 2);
+    QCOMPARE(repo->list(QStringLiteral("名片扫描 星海"), &error).size(), 1);
     QVERIFY(repo->list(QStringLiteral("不存在的人"), &error).isEmpty());
 
-    // 枚举校验：不在 options 中的值被拒绝
+    // 数字枚举校验：不在 options 中的值被拒绝
     {
         QJsonObject bad = all.first();
         RecordLifecycle::setPrimaryKey(schema, &bad, 0);
-        bad.insert(QStringLiteral("gender"), QStringLiteral("未知"));
+        bad.insert(QStringLiteral("gender"), 9);
+        QVERIFY(!repo->insert(bad, &error).has_value());
+        QVERIFY(error.contains(QStringLiteral("选项")));
+        QCOMPARE(repo->count(&error), 10);
+    }
+
+    // 字符串枚举校验：不在候选词中的值被拒绝
+    {
+        QJsonObject bad = all.first();
+        RecordLifecycle::setPrimaryKey(schema, &bad, 0);
+        bad.insert(QStringLiteral("source"), QStringLiteral("陌生拜访"));
         QVERIFY(!repo->insert(bad, &error).has_value());
         QVERIFY(error.contains(QStringLiteral("选项")));
         QCOMPARE(repo->count(&error), 10);
@@ -196,6 +231,7 @@ void TestAddressBook::formMapsAllFieldTypes()
 
     auto *nameEdit = qobject_cast<QLineEdit *>(form.editor(QStringLiteral("name")));
     auto *genderCombo = qobject_cast<QComboBox *>(form.editor(QStringLiteral("gender")));
+    auto *sourceCombo = qobject_cast<QComboBox *>(form.editor(QStringLiteral("source")));
     auto *emailEdit = qobject_cast<QLineEdit *>(form.editor(QStringLiteral("email")));
     auto *importanceSpin = qobject_cast<QSpinBox *>(form.editor(QStringLiteral("importance")));
     auto *ratingSpin = qobject_cast<QDoubleSpinBox *>(form.editor(QStringLiteral("rating")));
@@ -205,19 +241,34 @@ void TestAddressBook::formMapsAllFieldTypes()
     auto *idSpin = qobject_cast<QSpinBox *>(form.editor(QStringLiteral("id")));
     auto *createdEdit = qobject_cast<QDateTimeEdit *>(form.editor(QStringLiteral("createdAt")));
     auto *updatedEdit = qobject_cast<QDateTimeEdit *>(form.editor(QStringLiteral("updatedAt")));
-    QVERIFY(nameEdit && genderCombo && emailEdit && importanceSpin && ratingSpin && favoriteCheck && birthdayEdit
-            && notesEdit && idSpin && createdEdit && updatedEdit);
+    QVERIFY(nameEdit && genderCombo && sourceCombo && emailEdit && importanceSpin && ratingSpin && favoriteCheck
+            && birthdayEdit && notesEdit && idSpin && createdEdit && updatedEdit);
 
-    // 枚举字段映射为下拉框：占位项（空值）+ 选项，未选时为空串
+    // 数字枚举（Enum）：下拉框显示 label，data 为 int；无占位项，默认选中 default（0=未知）
     QCOMPARE(genderCombo->count(), 4);
-    QCOMPARE(genderCombo->itemText(0), QStringLiteral("请选择性别"));
-    QCOMPARE(genderCombo->itemData(0).toString(), QString());
-    QCOMPARE(genderCombo->itemData(1).toString(), QStringLiteral("男"));
-    QCOMPARE(genderCombo->itemData(2).toString(), QStringLiteral("女"));
-    QCOMPARE(genderCombo->itemData(3).toString(), QStringLiteral("其他"));
+    QCOMPARE(genderCombo->itemText(0), QStringLiteral("未知"));
+    QCOMPARE(genderCombo->itemText(1), QStringLiteral("男"));
+    QCOMPARE(genderCombo->itemText(2), QStringLiteral("女"));
+    QCOMPARE(genderCombo->itemText(3), QStringLiteral("其他"));
+    QCOMPARE(genderCombo->itemData(0).toInt(), 0);
+    QCOMPARE(genderCombo->itemData(1).toInt(), 1);
+    QCOMPARE(genderCombo->itemData(2).toInt(), 2);
+    QCOMPARE(genderCombo->itemData(3).toInt(), 3);
     QCOMPARE(genderCombo->currentIndex(), 0);
     QVERIFY(genderCombo->isEnabled());
-    QCOMPARE(form.values().value(QStringLiteral("gender")).toString(), QString());
+    QCOMPARE(form.values().value(QStringLiteral("gender")).toInt(), 0);
+
+    // 字符串枚举（OptionStr）：占位项（空串）+ 候选词，未选时为空串
+    QCOMPARE(sourceCombo->count(), 5);
+    QCOMPARE(sourceCombo->itemText(0), QStringLiteral("请选择来源"));
+    QCOMPARE(sourceCombo->itemData(0).toString(), QString());
+    QCOMPARE(sourceCombo->itemData(1).toString(), QStringLiteral("手动录入"));
+    QCOMPARE(sourceCombo->itemData(2).toString(), QStringLiteral("名片扫描"));
+    QCOMPARE(sourceCombo->itemData(3).toString(), QStringLiteral("批量导入"));
+    QCOMPARE(sourceCombo->itemData(4).toString(), QStringLiteral("接口同步"));
+    QCOMPARE(sourceCombo->currentIndex(), 0);
+    QVERIFY(sourceCombo->isEnabled());
+    QCOMPARE(form.values().value(QStringLiteral("source")).toString(), QString());
 
     // 只读字段不可编辑；可编辑字段可编辑
     QVERIFY(idSpin->isReadOnly());
@@ -259,7 +310,8 @@ void TestAddressBook::formMapsAllFieldTypes()
     QCOMPARE(defaults.size(), schema.fields.size());
     QCOMPARE(defaults.value(QStringLiteral("id")).toInt(), 0);
     QVERIFY(defaults.value(QStringLiteral("name")).toString().isEmpty());
-    QVERIFY(defaults.value(QStringLiteral("gender")).toString().isEmpty());
+    QCOMPARE(defaults.value(QStringLiteral("gender")).toInt(), 0);
+    QVERIFY(defaults.value(QStringLiteral("source")).toString().isEmpty());
     QCOMPARE(defaults.value(QStringLiteral("importance")).toInt(), 3);
     QCOMPARE(defaults.value(QStringLiteral("rating")).toDouble(), 0.0);
     QCOMPARE(defaults.value(QStringLiteral("favorite")).toBool(), false);
@@ -267,22 +319,27 @@ void TestAddressBook::formMapsAllFieldTypes()
     QVERIFY(defaults.value(QStringLiteral("createdAt")).toString().isEmpty());
     QVERIFY(defaults.value(QStringLiteral("updatedAt")).toString().isEmpty());
 
-    // 空表单：必填的姓名、电话、性别报错，可选邮箱不报错
+    // 空表单：必填的姓名、电话、来源报错；数字枚举始终有合法值、可选邮箱不报错
     QVERIFY(!form.validate());
     QVERIFY(!form.errorLabel(QStringLiteral("name"))->isHidden());
     QVERIFY(!form.errorLabel(QStringLiteral("phone"))->isHidden());
-    QVERIFY(!form.errorLabel(QStringLiteral("gender"))->isHidden());
-    QVERIFY(form.errorLabel(QStringLiteral("gender"))->text().contains(QStringLiteral("性别")));
+    QVERIFY(!form.errorLabel(QStringLiteral("source"))->isHidden());
+    QVERIFY(form.errorLabel(QStringLiteral("source"))->text().contains(QStringLiteral("来源")));
+    QVERIFY(form.errorLabel(QStringLiteral("gender"))->isHidden());
     QVERIFY(form.errorLabel(QStringLiteral("email"))->isHidden());
     QCOMPARE(form.firstInvalidFieldKey(), QStringLiteral("name"));
 
-    // 选择性别后该字段错误立即清除
-    genderCombo->setCurrentIndex(genderCombo->findData(QStringLiteral("女")));
-    QVERIFY(form.errorLabel(QStringLiteral("gender"))->isHidden());
-    QCOMPARE(form.values().value(QStringLiteral("gender")).toString(), QStringLiteral("女"));
+    // 选择来源后该字段错误立即清除
+    sourceCombo->setCurrentIndex(sourceCombo->findData(QStringLiteral("名片扫描")));
+    QVERIFY(form.errorLabel(QStringLiteral("source"))->isHidden());
+    QCOMPARE(form.values().value(QStringLiteral("source")).toString(), QStringLiteral("名片扫描"));
     QVERIFY(!form.validate());
-    QVERIFY(form.errorLabel(QStringLiteral("gender"))->isHidden());
+    QVERIFY(form.errorLabel(QStringLiteral("source"))->isHidden());
     QVERIFY(!form.errorLabel(QStringLiteral("name"))->isHidden());
+
+    // 数字枚举选择：values() 收集到 int，label 只用于显示
+    genderCombo->setCurrentIndex(genderCombo->findData(2));
+    QCOMPARE(form.values().value(QStringLiteral("gender")).toInt(), 2);
     form.close();
 }
 
@@ -318,11 +375,15 @@ void TestAddressBook::windowEndToEnd()
     // 表单不再常驻主窗口，而是按需出现在弹窗中
     QVERIFY(window.findChild<RecordFormWidget *>() == nullptr);
 
-    // 1. 初始：表格 10 行 10 列，自动选中首条
+    // 1. 初始：表格 10 行 11 列，自动选中首条
     QCOMPARE(table->model()->rowCount(), 10);
-    QCOMPARE(table->model()->columnCount(), 10);
+    QCOMPARE(table->model()->columnCount(), 11);
     QCOMPARE(table->model()->headerData(1, Qt::Horizontal).toString(), QStringLiteral("姓名"));
     QCOMPARE(table->model()->headerData(2, Qt::Horizontal).toString(), QStringLiteral("性别"));
+    QCOMPARE(table->model()->headerData(3, Qt::Horizontal).toString(), QStringLiteral("来源"));
+    // 数字枚举在表格中显示 label（性别列第 0 行为 2=女）
+    QCOMPARE(table->model()->data(table->model()->index(0, 2)).toString(), QStringLiteral("女"));
+    QCOMPARE(table->model()->data(table->model()->index(0, 3)).toString(), QStringLiteral("手动录入"));
     QCOMPARE(vm.currentId(), qint64(1));
     QVERIFY(deleteButton->isEnabled());
     QVERIFY(tableHint->text().contains(QStringLiteral("双击")));
@@ -339,16 +400,20 @@ void TestAddressBook::windowEndToEnd()
         auto *form = dialog->form();
         auto *nameEdit = qobject_cast<QLineEdit *>(form->editor(QStringLiteral("name")));
         auto *genderCombo = qobject_cast<QComboBox *>(form->editor(QStringLiteral("gender")));
+        auto *sourceCombo = qobject_cast<QComboBox *>(form->editor(QStringLiteral("source")));
         auto *saveButton = dialog->findChild<QPushButton *>(QStringLiteral("saveButton"));
         auto *dirtyLabel = dialog->findChild<QLabel *>(QStringLiteral("dirtyLabel"));
         auto *modeChip = dialog->findChild<QLabel *>(QStringLiteral("modeChip"));
         auto *dialogDeleteButton = dialog->findChild<QPushButton *>(QStringLiteral("deleteButton"));
-        if (!nameEdit || !genderCombo || !saveButton || !dirtyLabel || !modeChip || !dialogDeleteButton)
+        if (!nameEdit || !genderCombo || !sourceCombo || !saveButton || !dirtyLabel || !modeChip
+            || !dialogDeleteButton)
             return;
         QCOMPARE(dialog->mode(), RecordEditDialog::Mode::Edit);
         QCOMPARE(modeChip->text(), QStringLiteral("编辑"));
         QCOMPARE(nameEdit->text(), QStringLiteral("林晓雯"));
-        QCOMPARE(genderCombo->currentData().toString(), QStringLiteral("女"));
+        QCOMPARE(genderCombo->currentData().toInt(), 2);
+        QCOMPARE(genderCombo->currentText(), QStringLiteral("女"));
+        QCOMPARE(sourceCombo->currentData().toString(), QStringLiteral("手动录入"));
         QVERIFY(!saveButton->isEnabled());
         QVERIFY(dirtyLabel->isHidden());
         QVERIFY(!dialogDeleteButton->isHidden());
@@ -379,6 +444,7 @@ void TestAddressBook::windowEndToEnd()
         auto *nameEdit = qobject_cast<QLineEdit *>(form->editor(QStringLiteral("name")));
         auto *phoneEdit = qobject_cast<QLineEdit *>(form->editor(QStringLiteral("phone")));
         auto *genderCombo = qobject_cast<QComboBox *>(form->editor(QStringLiteral("gender")));
+        auto *sourceCombo = qobject_cast<QComboBox *>(form->editor(QStringLiteral("source")));
         auto *emailEdit = qobject_cast<QLineEdit *>(form->editor(QStringLiteral("email")));
         auto *importanceSpin = qobject_cast<QSpinBox *>(form->editor(QStringLiteral("importance")));
         auto *ratingSpin = qobject_cast<QDoubleSpinBox *>(form->editor(QStringLiteral("rating")));
@@ -390,7 +456,7 @@ void TestAddressBook::windowEndToEnd()
         auto *modeChip = dialog->findChild<QLabel *>(QStringLiteral("modeChip"));
         auto *dialogDeleteButton = dialog->findChild<QPushButton *>(QStringLiteral("deleteButton"));
         auto *errorLabel = dialog->findChild<QLabel *>(QStringLiteral("dialogError"));
-        if (!nameEdit || !phoneEdit || !genderCombo || !emailEdit || !importanceSpin || !ratingSpin
+        if (!nameEdit || !phoneEdit || !genderCombo || !sourceCombo || !emailEdit || !importanceSpin || !ratingSpin
             || !favoriteCheck || !birthdayEdit || !notesEdit || !idSpin || !saveButton || !modeChip
             || !dialogDeleteButton || !errorLabel)
             return;
@@ -400,6 +466,8 @@ void TestAddressBook::windowEndToEnd()
         QVERIFY(nameEdit->text().isEmpty());
         QVERIFY(phoneEdit->text().isEmpty());
         QCOMPARE(genderCombo->currentIndex(), 0);
+        QCOMPARE(genderCombo->currentData().toInt(), 0);
+        QCOMPARE(sourceCombo->currentIndex(), 0);
         QVERIFY(saveButton->isEnabled());
         QVERIFY(dialogDeleteButton->isHidden());
 
@@ -409,7 +477,8 @@ void TestAddressBook::windowEndToEnd()
         QVERIFY(dialog->isVisible());
         QVERIFY(!form->errorLabel(QStringLiteral("name"))->isHidden());
         QVERIFY(!form->errorLabel(QStringLiteral("phone"))->isHidden());
-        QVERIFY(!form->errorLabel(QStringLiteral("gender"))->isHidden());
+        QVERIFY(!form->errorLabel(QStringLiteral("source"))->isHidden());
+        QVERIFY(form->errorLabel(QStringLiteral("gender"))->isHidden());
         QVERIFY(!errorLabel->isHidden());
         QVERIFY(errorLabel->text().contains(QStringLiteral("请先修正")));
         QCOMPARE(repo->count(&error), 10);
@@ -417,7 +486,8 @@ void TestAddressBook::windowEndToEnd()
         // 邮箱格式错误被拦截
         nameEdit->setText(QStringLiteral("测试新增"));
         phoneEdit->setText(QStringLiteral("13800009999"));
-        genderCombo->setCurrentIndex(genderCombo->findData(QStringLiteral("男")));
+        genderCombo->setCurrentIndex(genderCombo->findData(1));
+        sourceCombo->setCurrentIndex(sourceCombo->findData(QStringLiteral("名片扫描")));
         emailEdit->setText(QStringLiteral("bad-email"));
         QTest::qWait(20);
         saveButton->click();
@@ -426,6 +496,7 @@ void TestAddressBook::windowEndToEnd()
         QVERIFY(form->errorLabel(QStringLiteral("email"))->text().contains(QStringLiteral("邮箱格式")));
         QVERIFY(form->errorLabel(QStringLiteral("name"))->isHidden());
         QVERIFY(form->errorLabel(QStringLiteral("phone"))->isHidden());
+        QVERIFY(form->errorLabel(QStringLiteral("source"))->isHidden());
         QVERIFY(form->errorLabel(QStringLiteral("gender"))->isHidden());
         QCOMPARE(repo->count(&error), 10);
 
@@ -454,7 +525,8 @@ void TestAddressBook::windowEndToEnd()
     const std::optional<QJsonObject> saved = repo->findById(newId, &error);
     QVERIFY2(saved.has_value(), qPrintable(error));
     QCOMPARE(saved->value(QStringLiteral("name")).toString(), QStringLiteral("测试新增"));
-    QCOMPARE(saved->value(QStringLiteral("gender")).toString(), QStringLiteral("男"));
+    QCOMPARE(saved->value(QStringLiteral("gender")).toInt(), 1);
+    QCOMPARE(saved->value(QStringLiteral("source")).toString(), QStringLiteral("名片扫描"));
     QCOMPARE(saved->value(QStringLiteral("email")).toString(), QStringLiteral("new.contact@example.com"));
     QCOMPARE(saved->value(QStringLiteral("importance")).toInt(), 5);
     QCOMPARE(saved->value(QStringLiteral("rating")).toDouble(), 4.6);
@@ -471,10 +543,10 @@ void TestAddressBook::windowEndToEnd()
     QVERIFY(statusLabel->text().contains(QStringLiteral("找到 2")));
     QCOMPARE(vm.currentId(), qint64(2));
 
-    // 枚举字段可搜索：「女」命中 5 条
-    searchEdit->setText(QStringLiteral("女"));
+    // 字符串枚举（OptionStr）候选词可搜索：「名片扫描」命中 3 条示例 + 1 条新建
+    searchEdit->setText(QStringLiteral("名片扫描"));
     QTest::qWait(340);
-    QCOMPARE(table->model()->rowCount(), 5);
+    QCOMPARE(table->model()->rowCount(), 4);
 
     // 5. 在搜索结果中连续删除：第一次选中同位置下一条，第二次进入空状态
     searchEdit->setText(QStringLiteral("云杉"));

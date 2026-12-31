@@ -369,6 +369,11 @@ bool RecordRepository::seedIfEmpty(const QList<QJsonObject> &records, int *inser
     if (existing > 0)
         return true;
 
+    return seedRecords(records, insertedCount, error);
+}
+
+bool RecordRepository::seedRecords(const QList<QJsonObject> &records, int *insertedCount, QString *error)
+{
     int inserted = 0;
     for (int i = 0; i < records.size(); ++i) {
         QString insertError;

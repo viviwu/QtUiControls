@@ -13,8 +13,12 @@
 #include <QObject>
 #include <QString>
 
+#include <memory>
+
 class QNetworkAccessManager;
 class QNetworkReply;
+class OmcConfig;
+class OmcFakeBackend;
 
 /// 一次 OMS HTTP 接口调用的结果
 struct OmcApiResponse {
@@ -67,6 +71,11 @@ public:
                        const QMultiMap<QString, QString> &params = {});
     OmcApiResponse remove(const QString &path, const QMultiMap<QString, QString> &params = {});
 
+#ifdef FAKE_DATA_MODE
+    /// 编译期 FAKE_DATA_MODE：用本地 RecordRepository 生成模拟 OMS 响应，不发起网络请求
+    void enableFakeData(const OmcConfig *config, const QString &dataDir, bool seed);
+#endif
+
 signals:
     /// 接口返回「no login」时发出，提示上层重新登录
     void sessionExpired();
@@ -74,6 +83,7 @@ signals:
 private:
     OmcApiResponse request(const QByteArray &method, const QString &path, const QJsonObject *body,
                            const QMultiMap<QString, QString> &params);
+    OmcApiResponse parseResponse(const QByteArray &bytes, int httpStatus);
     QString buildUrl(const QString &path, const QMultiMap<QString, QString> &params) const;
     static QString localMacAddress();
     static QString localIpAddress();
@@ -86,4 +96,7 @@ private:
     QString m_displayName;
     QList<int> m_permissions;
     int m_timeoutMs = 12000;
+#ifdef FAKE_DATA_MODE
+    std::unique_ptr<OmcFakeBackend> m_fake;
+#endif
 };

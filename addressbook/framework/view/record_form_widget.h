@@ -26,7 +26,8 @@ class QLabel;
  *   bool              -> QCheckBox
  *   date              -> QDateEdit（最小日期显示 placeholder，表示未填写）
  *   datetime          -> QDateTimeEdit（最小时间显示 placeholder，表示未填写）
- *   enum              -> QComboBox（首项为占位项、值为空串；其余项为 options 字符串；只读时禁用）
+ *   enum              -> QComboBox（数字枚举：显示 label，data 为 int value；无占位项，始终有值）
+ *   optionstr         -> QComboBox（字符串枚举：首项为占位项、值为空串；其余项为候选词；只读时禁用）
  * editable=false 的字段保持可读但不可编辑（灰底样式）。values() 输出扁平 QJsonObject，
  * setValues() 回填，validate() 使用 RecordValidator 的统一规则并标红出错字段。
  */

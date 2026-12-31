@@ -103,7 +103,7 @@ void RecordFormWidget::setFields(const QList<Field> &fields)
         row.label->setFixedWidth(96);
         row.label->setAlignment(Qt::AlignLeft | Qt::AlignVCenter);
         QString labelHtml = field.name.toHtmlEscaped();
-        if (field.isRequired && field.isEditable) {
+        if (field.isRequired && field.isEditable && field.type != FieldType::Enum) {
             labelHtml += QStringLiteral(" <span style=\"color:#F04438; font-weight:600;\">*</span>");
         }
         if (!field.isEditable) {
@@ -242,13 +242,28 @@ QWidget *RecordFormWidget::createEditor(const Field &field)
         break;
     }
     case FieldType::Enum: {
+        // 数字枚举：界面显示 label，item data 为 int value；始终有值，无需占位项
+        auto *combo = new ChevronComboBox;
+        for (const EnumOption &option : field.enumOptions)
+            combo->addItem(option.label, option.value);
+        const int defaultIndex = combo->findData(field.enumFallbackValue());
+        combo->setCurrentIndex(defaultIndex >= 0 ? defaultIndex : 0);
+        combo->setEnabled(editable);
+        combo->setFixedHeight(36);
+        combo->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
+        combo->setMinimumContentsLength(8);
+        editor = combo;
+        break;
+    }
+    case FieldType::OptionStr: {
+        // 字符串枚举：首项为占位项（空串表示未选择），其余为候选词
         auto *combo = new ChevronComboBox;
         const QString emptyLabel = field.placeholderText.isEmpty() ? QStringLiteral("请选择")
                                                                    : field.placeholderText;
         combo->addItem(emptyLabel, QString());
         for (const QString &option : field.options)
             combo->addItem(option, option);
-        const int defaultIndex = combo->findData(field.enumFallback());
+        const int defaultIndex = combo->findData(field.optionFallback());
         combo->setCurrentIndex(defaultIndex >= 0 ? defaultIndex : 0);
         combo->setEnabled(editable);
         combo->setFixedHeight(36);
@@ -338,6 +353,10 @@ QJsonValue RecordFormWidget::editorValue(const Row &row) const
         break;
     case FieldType::Enum:
         if (auto *combo = qobject_cast<QComboBox *>(editor))
+            return combo->currentData().toInt();
+        break;
+    case FieldType::OptionStr:
+        if (auto *combo = qobject_cast<QComboBox *>(editor))
             return combo->currentData().toString();
         break;
     }
@@ -380,6 +399,12 @@ void RecordFormWidget::setEditorValue(const Row &row, const QJsonValue &value)
         }
         break;
     case FieldType::Enum:
+        if (auto *combo = qobject_cast<QComboBox *>(editor)) {
+            const int index = combo->findData(normalized.toInt());
+            combo->setCurrentIndex(index >= 0 ? index : 0);
+        }
+        break;
+    case FieldType::OptionStr:
         if (auto *combo = qobject_cast<QComboBox *>(editor)) {
             const int index = combo->findData(normalized.toString());
             combo->setCurrentIndex(index >= 0 ? index : 0);

@@ -11,6 +11,7 @@
 #include <QDate>
 #include <QHash>
 #include <QJsonObject>
+#include <QPoint>
 #include <QVariant>
 #include <QWidget>
 
@@ -20,6 +21,7 @@ class QComboBox;
 class QDateEdit;
 class QLabel;
 class QLineEdit;
+class QMenu;
 class QPushButton;
 class QSortFilterProxyModel;
 class QSpinBox;
@@ -76,6 +78,8 @@ public:
     bool gotoPage(int page);
     /// 导出当前页（含当前条件）到 CSV（UTF-8 带 BOM）
     bool exportCsv(const QString &path);
+    /// 构造表格右键菜单（修改信息 / 刷新表单 / 配置的上下文动作），由调用方负责释放
+    QMenu *buildContextMenu(QWidget *parent);
 
 public slots:
     void openCreateDialog();
@@ -103,6 +107,7 @@ private slots:
     void onNextPage();
     void onPageSpinChanged(int page);
     void onPageSizeChanged();
+    void onTableContextMenuRequested(const QPoint &pos);
 
 private:
     void buildUi();
@@ -124,6 +129,21 @@ private:
     void reloadWithOffset(int offset, int limit);
     static QString actionLabel(const QString &actionId);
     static void repolish(QWidget *widget);
+    QString actionDisplayLabel(const QString &actionId) const;
+    bool actionVisible(const QString &actionId, const QJsonObject &record) const;
+    bool hasChildModule() const;
+    QList<QJsonObject> fetchChildRecords(qint64 parentId, QString *error = nullptr) const;
+    const OmcLinkDef *linkForAction(const QString &actionId) const;
+    const OmcLinkDef *linkForCountField(const QString &fieldKey) const;
+    QList<QJsonObject> fetchLinkRecords(const OmcLinkDef &link, const QJsonObject &parent,
+                                        QString *error = nullptr) const;
+    void runLinkAction(const QString &actionId);
+    void showLinkRecords(const OmcLinkDef &link, qint64 parentId);
+    void refreshAfterLinkChange(const OmcLinkDef &link, qint64 parentId);
+    void runChildAction(const QString &actionId);
+    void showChildRecords(qint64 parentId);
+    void refreshAfterChildChange(qint64 parentId);
+    QString childLabel() const;
 
     const OmcModuleDef *m_def = nullptr;
     const OmcConfig *m_config = nullptr;
@@ -141,10 +161,8 @@ private:
     QDateEdit *m_endDateEdit = nullptr;
     QPushButton *m_queryButton = nullptr;
     QPushButton *m_resetButton = nullptr;
-    QHash<QString, QPushButton *> m_actionButtons;
     QPushButton *m_newButton = nullptr;
     QPushButton *m_exportButton = nullptr;
-    QPushButton *m_deleteButton = nullptr;
     QLabel *m_cardTitle = nullptr;
     QLabel *m_tableHint = nullptr;
     QLabel *m_statusLabel = nullptr;

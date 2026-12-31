@@ -1,0 +1,6 @@
+<RCC>
+    <qresource prefix="/brand">
+        <file>csco-logo4.png</file>
+        <file>csco-logo-mark.png</file>
+    </qresource>
+</RCC>

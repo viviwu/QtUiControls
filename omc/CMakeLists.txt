@@ -9,6 +9,7 @@ project(omc
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_AUTOMOC ON)
+set(CMAKE_AUTORCC ON)
 
 if(MSVC)
     # 源码含中文字符串字面量，MSVC 需要 UTF-8 源字符集
@@ -25,6 +26,8 @@ set(QTUICONTROLS_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
 set(QTUICONTROLS_BUILD_TESTS OFF CACHE BOOL "" FORCE)
 set(QTUICONTROLS_INSTALL OFF CACHE BOOL "" FORCE)
 add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/.." "${CMAKE_BINARY_DIR}/qt_uicontrols")
+
+option(OMC_FAKE_DATA_MODE "启用 FAKE_DATA_MODE：在 OmcApiClient 响应处注入本地 RecordRepository 模拟数据，不访问网络" OFF)
 
 # ----------------------------------------------------------------------------
 # omc_core：配置驱动的记录框架（framework/）+ OMC 配置 / 存储 / 视图
@@ -72,6 +75,16 @@ add_library(omc_core STATIC
     src/net/omc_api_client.cpp
     src/net/omc_remote_repository.h
     src/net/omc_remote_repository.cpp
+    src/rbac/rbac_service.h
+    src/rbac/rbac_service.cpp
+    src/rbac/rbac_change_preview.h
+    src/rbac/rbac_change_preview.cpp
+    src/rbac/rbac_permission_selector.h
+    src/rbac/rbac_permission_selector.cpp
+    src/rbac/rbac_role_editor.h
+    src/rbac/rbac_role_editor.cpp
+    src/rbac/rbac_user_role_editor.h
+    src/rbac/rbac_user_role_editor.cpp
     src/view/omc_theme.h
     src/view/omc_theme.cpp
     src/view/login_window.h
@@ -80,18 +93,30 @@ add_library(omc_core STATIC
     src/view/site_manager_dialog.cpp
     src/view/role_permission_dialog.h
     src/view/role_permission_dialog.cpp
+    src/view/child_record_picker.h
+    src/view/child_record_picker.cpp
+    src/view/relation_picker.h
+    src/view/relation_picker.cpp
     src/view/omc_dashboard.h
     src/view/omc_dashboard.cpp
     src/view/omc_module_page.h
     src/view/omc_module_page.cpp
     src/view/omc_main_window.h
     src/view/omc_main_window.cpp
+    resources/omc_resources.qrc
 )
 target_include_directories(omc_core PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}/framework
     ${CMAKE_CURRENT_SOURCE_DIR}/src
 )
 target_link_libraries(omc_core PUBLIC Qt6::Widgets Qt6::Sql Qt6::Network QUControl)
+if(OMC_FAKE_DATA_MODE)
+    target_sources(omc_core PRIVATE
+        src/net/omc_fake_backend.h
+        src/net/omc_fake_backend.cpp
+    )
+    target_compile_definitions(omc_core PUBLIC FAKE_DATA_MODE)
+endif()
 
 # ----------------------------------------------------------------------------
 # omc 可执行程序

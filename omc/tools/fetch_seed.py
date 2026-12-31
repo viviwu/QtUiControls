@@ -39,6 +39,14 @@ SAMPLE_FALLBACKS = {
     'sec_info': 'sec_info.json',
 }
 
+# 旧工程 rsc/data 中数据量较大的样例：用于在实时抓取结果之外追加测试数据，
+# 扩大委托 / 成交 / 持仓列表规模以验证分页与 UI 性能。
+AUGMENT_SAMPLES = {
+    'order': ('response_order_list.json',),
+    'execution': ('execution.json', 'response_execution_list.json'),
+    'position': ('response_position_list.json',),
+}
+
 # 证券交易规则按代码查询时依次尝试的代码
 SEC_INFO_CODES = ['000001', '600000', '600519', '300750', '688981', '159912',
                   '510300', '000300', '002594', '601318']
@@ -299,6 +307,25 @@ def load_sample(samples_dir, filename):
         return envelope_rows(json.load(handle))
 
 
+def augment_with_legacy_samples(result, config, mapper, samples_dir, no_samples=False):
+    """把旧工程的大样例追加到实时抓取结果，保留现有近期的测试数据。"""
+    if not samples_dir or no_samples:
+        return []
+    added = []
+    for key, filenames in AUGMENT_SAMPLES.items():
+        for filename in filenames:
+            path = os.path.join(samples_dir, filename)
+            if not os.path.exists(path):
+                continue
+            rows = load_sample(samples_dir, filename)
+            if rows:
+                converted = mapper.convert_list(key, rows)
+                result.setdefault(key, []).extend(converted)
+                added.append((key, filename, len(converted)))
+            break
+    return added
+
+
 def fetch_host(client, config):
     """抓取一个站点上所有模块相关的原始数据。"""
     client.login()
@@ -366,6 +393,8 @@ def main():
     parser.add_argument('--out', default=DEFAULT_OUT, help='输出 seed 路径')
     parser.add_argument('--samples-dir', default='',
                         help='旧工程 rsc/data 目录：接口为空时用其样例兜底（网关、证券规则）')
+    parser.add_argument('--augment-legacy', action='store_true',
+                        help='在实时抓取结果之外追加旧工程的大宗委托 / 成交 / 持仓样例，用于分页与性能测试')
     parser.add_argument('--no-samples', action='store_true', help='不使用样例兜底')
     args = parser.parse_args()
 
@@ -401,6 +430,15 @@ def main():
         if rows:
             result[key] = mapper.convert_list(key, rows)
             print('  -> 模块 %s 使用样例文件 %s 兜底 %d 条' % (key, filename, len(result[key])))
+
+    # 旧工程大样例扩增（保留实时抓取记录在前，旧样例追加在后）
+    if args.augment_legacy:
+        if not samples_dir:
+            print('\n[警告] 已指定 --augment-legacy 但未提供 --samples-dir，跳过大样例扩增')
+        else:
+            for key, filename, count in augment_with_legacy_samples(
+                    result, config, mapper, samples_dir, args.no_samples):
+                print('  -> 模块 %s 追加旧样例 %s %d 条' % (key, filename, count))
 
     # 报告
     print('\n==> 生成结果')

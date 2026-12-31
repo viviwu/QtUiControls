@@ -112,8 +112,8 @@ void RecordTableDelegate::paintBadge(QPainter *painter, const QRect &rect, const
     QColor background;
     QColor foreground;
     if (active) {
-        background = selected ? QColor(QStringLiteral("#CFE0FF")) : QColor(QStringLiteral("#E8F1FF"));
-        foreground = selected ? QColor(QStringLiteral("#1849A9")) : QColor(QStringLiteral("#1D4ED8"));
+        background = selected ? QColor(QStringLiteral("#FFD0B5")) : QColor(QStringLiteral("#FFF1E6"));
+        foreground = selected ? QColor(QStringLiteral("#9A3412")) : QColor(QStringLiteral("#B84310"));
     } else {
         background = selected ? QColor(QStringLiteral("#E4E7EC")) : QColor(QStringLiteral("#F2F4F7"));
         foreground = selected ? QColor(QStringLiteral("#475467")) : QColor(QStringLiteral("#667085"));
@@ -213,7 +213,7 @@ void RecordTableDelegate::paintStars(QPainter *painter, const QRect &rect, const
     const qreal startX = rect.x() + (rect.width() - totalWidth) / 2.0;
     const qreal centerY = rect.y() + rect.height() / 2.0 + 0.5;
 
-    const QColor baseColor(QStringLiteral("#E4E7EC"));
+    const QColor baseColor = option.palette.color(QPalette::Button);
     const QColor fillColor(QStringLiteral("#F5A524"));
 
     auto drawAllStars = [&](const QColor &color) {
@@ -234,7 +234,8 @@ void RecordTableDelegate::paintStars(QPainter *painter, const QRect &rect, const
     }
 
     const bool selected = option.state.testFlag(QStyle::State_Selected);
-    painter->setPen(selected ? QColor(QStringLiteral("#101828")) : QColor(QStringLiteral("#344054")));
+    painter->setPen(selected ? option.palette.color(QPalette::HighlightedText)
+                             : option.palette.color(QPalette::Text));
     const QRectF textRect(startX + starSpan + textGap, rect.y(), textWidth + 2.0, rect.height());
     painter->drawText(textRect, Qt::AlignLeft | Qt::AlignVCenter, text);
 }
@@ -249,7 +250,8 @@ void RecordTableDelegate::paintNumber(QPainter *painter, const QRect &rect, cons
     painter->setFont(font);
 
     const bool selected = option.state.testFlag(QStyle::State_Selected);
-    QColor color = selected ? QColor(QStringLiteral("#101828")) : QColor(QStringLiteral("#344054"));
+    QColor color = selected ? option.palette.color(QPalette::HighlightedText)
+                            : option.palette.color(QPalette::Text);
     if (signedValue) {
         if (value > 0.0)
             color = QColor(QStringLiteral("#D92D20"));   // 红涨

@@ -31,8 +31,14 @@ constexpr qreal kFrameRadius = 14.0;
 
 } // namespace
 
+// 浅色保持原白色卡片基线；宿主应用切换到暗色调色板时自动改为深色卡片
+static bool quDialogIsDark(const QWidget *widget)
+{
+    return widget->palette().color(QPalette::Base).lightness() < 128;
+}
+
 // ============================================================================
-// 内部控件：圆角白色卡片（弹窗本体；窗口尺寸 == 卡片尺寸，无投影、无透明外边距，只有 1px 细边框）
+// 内部控件：圆角卡片（弹窗本体；窗口尺寸 == 卡片尺寸，无投影、无透明外边距，只有 1px 细边框）
 // ============================================================================
 class QUDialogFrame : public QWidget
 {
@@ -47,8 +53,10 @@ protected:
     {
         QPainter p(this);
         p.setRenderHint(QPainter::Antialiasing, true);
-        p.setPen(QPen(QColor(0, 0, 0, 34), 1));
-        p.setBrush(QColor("#FFFFFF"));
+        const bool dark = quDialogIsDark(this);
+        const QColor bg = dark ? palette().color(QPalette::Base) : QColor("#FFFFFF");
+        p.setPen(QPen(dark ? QColor(255, 255, 255, 30) : QColor(0, 0, 0, 34), 1));
+        p.setBrush(bg);
         p.drawRoundedRect(QRectF(rect()).adjusted(0.5, 0.5, -0.5, -0.5),
                           kFrameRadius, kFrameRadius);
     }
@@ -96,19 +104,22 @@ protected:
         p.setRenderHint(QPainter::Antialiasing, true);
 
         const QRectF r = rect();
+        const bool dark = quDialogIsDark(this);
         if (!isEnabled()) {
-            p.setPen(QPen(QColor("#D1D1D6"), 1.6, Qt::SolidLine, Qt::RoundCap));
+            p.setPen(QPen(dark ? QColor("#5C6578") : QColor("#D1D1D6"), 1.6, Qt::SolidLine, Qt::RoundCap));
             drawCross(p, r);
             return;
         }
         const bool active = m_hover || isDown();
         if (active) {
             p.setPen(Qt::NoPen);
-            p.setBrush(isDown() ? QColor("#DCDCE1") : QColor("#ECECEF"));
+            p.setBrush(dark ? (isDown() ? QColor("#3C4352") : QColor("#2E3440"))
+                            : (isDown() ? QColor("#DCDCE1") : QColor("#ECECEF")));
             p.drawEllipse(r.adjusted(0.5, 0.5, -0.5, -0.5));
         }
-        p.setPen(QPen(active ? QColor("#3A3A3C") : QColor("#8E8E93"), 1.6,
-                      Qt::SolidLine, Qt::RoundCap));
+        p.setPen(QPen(dark ? (active ? QColor("#F2F4F8") : QColor("#909AAE"))
+                           : (active ? QColor("#3A3A3C") : QColor("#8E8E93")),
+                      1.6, Qt::SolidLine, Qt::RoundCap));
         drawCross(p, r);
     }
 
@@ -294,6 +305,9 @@ protected:
         if (m_role == Role::Primary) {
             bg = isDown() ? QColor("#006FE0") : m_hover ? QColor("#2B95FF") : QColor("#0A84FF");
             fg = QColor("#FFFFFF");
+        } else if (quDialogIsDark(this)) {
+            bg = isDown() ? QColor("#343B49") : m_hover ? QColor("#2F3542") : QColor("#262B36");
+            fg = QColor("#D5DAE3");
         } else {
             bg = isDown() ? QColor("#DCDCE1") : m_hover ? QColor("#E9E9ED") : QColor("#F2F2F4");
             fg = QColor("#1D1D1F");

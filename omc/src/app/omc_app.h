@@ -29,5 +29,5 @@ private:
                        const QString &shotLoginPath, const QString &shotPath, const QString &shotModule,
                        const QString &shotDialogPath, const QString &dialogModule,
                        const QString &dialogKind, const QString &host, const QString &user,
-                       const QString &password, bool offline);
+                       const QString &password);
 };

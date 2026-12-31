@@ -43,6 +43,11 @@ public:
 
     /// 读取角色当前已配置的权限编号（GET /data/role_permission?role_id=）
     QList<int> fetchRolePermissionIds(qint64 roleId, QString *error = nullptr) const;
+    /// 读取系统全部权限定义（GET /data/permission），失败时不填充 out 并返回错误
+    bool fetchAllPermissions(QList<OmcPermission> *out, QString *error = nullptr) const;
+    /// 读取用户已绑定的角色编号（GET /data/adminuser_role?adminuser_id= 或 /data/tradeuser_role?trader_id=）
+    QList<int> fetchBoundRoleIds(qint64 userId, const QString &path, const QString &queryKey,
+                                 QString *error = nullptr) const;
 
 protected:
     bool openStorage(const QString &location, QString *error) override;

@@ -76,7 +76,10 @@ void RecordTableDelegate::paint(QPainter *painter, const QStyleOptionViewItem &o
                    index.data(RecordTableModel::RawValueRole).toBool(), opt);
     } else {
         const QString text = index.data(Qt::DisplayRole).toString();
-        paintEnumBadge(painter, opt.rect, text, field->options.indexOf(text), opt);
+        const int optionIndex = type == FieldType::Enum
+            ? field->enumIndex(index.data(RecordTableModel::RawValueRole).toInt())
+            : field->options.indexOf(text);
+        paintEnumBadge(painter, opt.rect, text, optionIndex, opt);
     }
     painter->restore();
 }

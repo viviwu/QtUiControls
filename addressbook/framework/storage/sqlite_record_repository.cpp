@@ -28,13 +28,14 @@ QString columnAffinity(FieldType type)
     switch (type) {
     case FieldType::Int:
     case FieldType::Bool:
+    case FieldType::Enum:
         return QStringLiteral("INTEGER");
     case FieldType::Double:
         return QStringLiteral("REAL");
     case FieldType::String:
     case FieldType::Date:
     case FieldType::DateTime:
-    case FieldType::Enum:
+    case FieldType::OptionStr:
         break;
     }
     return QStringLiteral("TEXT");
@@ -65,6 +66,7 @@ void bindFieldValue(QSqlQuery &query, const Field &field, const QJsonValue &valu
     const QString placeholder = QLatin1Char(':') + field.key;
     switch (field.type) {
     case FieldType::Int:
+    case FieldType::Enum:
         query.bindValue(placeholder, value.toInt());
         break;
     case FieldType::Double:
@@ -76,7 +78,7 @@ void bindFieldValue(QSqlQuery &query, const Field &field, const QJsonValue &valu
     case FieldType::String:
     case FieldType::Date:
     case FieldType::DateTime:
-    case FieldType::Enum:
+    case FieldType::OptionStr:
         query.bindValue(placeholder, value.toString());
         break;
     }

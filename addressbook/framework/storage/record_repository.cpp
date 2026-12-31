@@ -150,12 +150,13 @@ std::optional<QJsonObject> RecordRepository::insert(const QJsonObject &input, QS
     if (!requireOpen(error))
         return std::nullopt;
 
-    const QJsonObject normalized = RecordValidator::normalizeRecord(m_schema, input);
-    const QStringList validationErrors = RecordValidator::validateRecord(m_schema, normalized);
+    // 先校验原始输入再归一化：避免非法枚举值在归一化阶段被静默回退为默认值
+    const QStringList validationErrors = RecordValidator::validateRecord(m_schema, input);
     if (!validationErrors.isEmpty()) {
         setError(error, validationErrors.join(QStringLiteral("；")));
         return std::nullopt;
     }
+    const QJsonObject normalized = RecordValidator::normalizeRecord(m_schema, input);
 
     const QJsonObject prepared = RecordLifecycle::prepareInsert(
         m_schema, normalized, 0, QDateTime::currentDateTime());
@@ -187,12 +188,12 @@ std::optional<QJsonObject> RecordRepository::update(const QJsonObject &input, QS
         return std::nullopt;
     }
 
-    const QJsonObject normalized = RecordValidator::normalizeRecord(m_schema, input);
-    const QStringList validationErrors = RecordValidator::validateRecord(m_schema, normalized);
+    const QStringList validationErrors = RecordValidator::validateRecord(m_schema, input);
     if (!validationErrors.isEmpty()) {
         setError(error, validationErrors.join(QStringLiteral("；")));
         return std::nullopt;
     }
+    const QJsonObject normalized = RecordValidator::normalizeRecord(m_schema, input);
 
     const QJsonObject prepared = RecordLifecycle::prepareUpdate(
         m_schema, *existing, normalized, QDateTime::currentDateTime());

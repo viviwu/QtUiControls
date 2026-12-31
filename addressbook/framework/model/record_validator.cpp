@@ -37,7 +37,9 @@ QJsonValue fallbackValue(const Field &field)
         return QJsonValue(dateTime.isValid() ? dateTime.toString(Qt::ISODate) : QString());
     }
     case FieldType::Enum:
-        return QJsonValue(field.enumFallback());
+        return QJsonValue(field.enumFallbackValue());
+    case FieldType::OptionStr:
+        return QJsonValue(field.optionFallback());
     }
     return QJsonValue();
 }
@@ -181,10 +183,28 @@ QJsonValue RecordValidator::normalizeValue(const Field &field, const QJsonValue 
     case FieldType::DateTime:
         return toDateTimeValue(field, input);
     case FieldType::Enum: {
-        // 空串表示未选择，回退到默认值；未知值原样保留，交由 validateField 报错（不静默改写旧数据）
+        // 数字枚举：缺失 / 空串回退默认值；合法数字或 label 映射为 int；
+        // 无法识别的非法值保留可解析数字（或回退默认值），由 validateField 报错
+        if (valueIsMissing(input) || (input.isString() && input.toString().trimmed().isEmpty()))
+            return QJsonValue(field.enumFallbackValue());
+        int enumValue = 0;
+        if (field.enumValueFor(input.toVariant(), &enumValue))
+            return QJsonValue(enumValue);
+        if (input.isDouble())
+            return QJsonValue(static_cast<int>(std::llround(input.toDouble())));
+        if (input.isString()) {
+            bool ok = false;
+            const int parsed = input.toString().trimmed().toInt(&ok);
+            if (ok)
+                return QJsonValue(parsed);
+        }
+        return QJsonValue(field.enumFallbackValue());
+    }
+    case FieldType::OptionStr: {
+        // 空串表示未选择，回退到默认值；未知候选词原样保留，交由 validateField 报错
         const QString text = input.isString() ? input.toString().trimmed()
                                               : stringFromValue(input).trimmed();
-        return QJsonValue(text.isEmpty() ? field.enumFallback() : text);
+        return QJsonValue(text.isEmpty() ? field.optionFallback() : text);
     }
     }
     return QJsonValue();
@@ -206,8 +226,20 @@ bool RecordValidator::validateField(const Field &field, const QJsonValue &value,
         return false;
     };
 
-    // 枚举字段先检查原始输入：非空且不在可选值内直接报错（避免被归一化静默回退）
+    // 数字枚举：非空输入必须能映射到合法枚举值（数字或 label），否则报错而不是静默改写
     if (field.type == FieldType::Enum && !valueIsMissing(value)) {
+        const QString raw = value.isString() ? value.toString().trimmed() : stringFromValue(value).trimmed();
+        if (!raw.isEmpty()) {
+            int enumValue = 0;
+            if (!field.enumValueFor(value.toVariant(), &enumValue)) {
+                return fail(QStringLiteral("%1不是有效的%2选项（可选：%3）")
+                                .arg(raw, field.name, field.enumOptionsText()));
+            }
+        }
+    }
+
+    // 字符串枚举：非空且不在候选词内直接报错（避免被归一化静默回退）
+    if (field.type == FieldType::OptionStr && !valueIsMissing(value)) {
         const QString raw = value.isString() ? value.toString().trimmed()
                                              : stringFromValue(value).trimmed();
         if (!raw.isEmpty() && !field.hasOption(raw)) {
@@ -229,11 +261,12 @@ bool RecordValidator::validateField(const Field &field, const QJsonValue &value,
             if (normalized.toString().isEmpty())
                 return fail(QStringLiteral("请选择%1").arg(field.name));
             break;
-        case FieldType::Enum:
+        case FieldType::OptionStr:
             if (normalized.toString().isEmpty())
                 return fail(QStringLiteral("请选择%1").arg(field.name));
             break;
         default:
+            // 数字枚举始终有合法值，必填校验不适用
             break;
         }
     }

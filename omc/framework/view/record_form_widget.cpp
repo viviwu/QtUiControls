@@ -25,12 +25,17 @@
 #include <QStyle>
 #include <QVBoxLayout>
 
+#include <utility>
+
 namespace {
 
 const QDate kMinDate(1900, 1, 1);
 const QDate kMaxDate(2100, 12, 31);
 const QTime kMinTime(0, 0, 0);
 const QTime kMaxTime(23, 59, 59);
+constexpr int kMinLabelWidth = 96;
+constexpr int kMaxLabelWidth = 200;
+constexpr int kMaxFieldWidth = 280;
 
 /**
  * @brief 带自绘下拉箭头的 QComboBox
@@ -102,20 +107,22 @@ void RecordFormWidget::setFields(const QList<Field> &fields)
         row.label->setObjectName(QStringLiteral("label_") + field.key);
         row.label->setProperty("role", QStringLiteral("fieldLabel"));
         row.label->setTextFormat(Qt::RichText);
-        row.label->setFixedWidth(96);
         row.label->setAlignment(Qt::AlignLeft | Qt::AlignVCenter);
         QString labelHtml = field.name.toHtmlEscaped();
         if (field.isRequired && field.isEditable && field.type != FieldType::Enum) {
             labelHtml += QStringLiteral(" <span style=\"color:#F04438; font-weight:600;\">*</span>");
         }
         if (!field.isEditable) {
-            labelHtml += QStringLiteral(" <span style=\"color:#98A2B3; font-weight:400;\">· 只读</span>");
+            const QColor muted = palette().color(QPalette::PlaceholderText);
+            labelHtml += QStringLiteral(" <span style=\"color:%1; font-weight:400;\">· 只读</span>")
+                             .arg(muted.name());
         }
         row.label->setText(labelHtml);
         row.label->setBuddy(row.editor);
 
         auto *container = new QWidget(this);
         container->setObjectName(QStringLiteral("row_") + field.key);
+        container->setMaximumWidth(kMaxFieldWidth);
         auto *containerLayout = new QVBoxLayout(container);
         containerLayout->setContentsMargins(0, 0, 0, 0);
         containerLayout->setSpacing(4);
@@ -131,6 +138,21 @@ void RecordFormWidget::setFields(const QList<Field> &fields)
         m_layout->addRow(row.label, container);
         m_rows.append(row);
         connectEditor(m_rows.last());
+    }
+
+    // 标签列采用统一宽度：按当前字体/样式测量最长的字段名（含必填星号与“只读”后缀），
+    // 避免固定 96px 导致“自动撤单排名阈值”等长标签被裁切；超长标签限制列宽后换行。
+    ensurePolished();
+    int labelWidth = kMinLabelWidth;
+    for (const Row &row : std::as_const(m_rows)) {
+        row.label->ensurePolished();
+        labelWidth = qMax(labelWidth, row.label->sizeHint().width());
+    }
+    const bool wrapLabels = labelWidth > kMaxLabelWidth;
+    labelWidth = qMin(labelWidth, kMaxLabelWidth);
+    for (const Row &row : std::as_const(m_rows)) {
+        row.label->setFixedWidth(labelWidth);
+        row.label->setWordWrap(wrapLabels);
     }
 }
 
@@ -152,7 +174,6 @@ QWidget *RecordFormWidget::createEditor(const Field &field)
             edit->setPlainText(field.defaultValue.isValid() ? field.defaultValue.toString() : QString());
             edit->setTabChangesFocus(true);
             edit->setReadOnly(!editable);
-            edit->setFixedHeight(86);
             editor = edit;
         } else {
             auto *edit = new QLineEdit;
@@ -168,7 +189,6 @@ QWidget *RecordFormWidget::createEditor(const Field &field)
                 if (regex.isValid())
                     edit->setValidator(new QRegularExpressionValidator(regex, edit));
             }
-            edit->setFixedHeight(36);
             editor = edit;
         }
         break;
@@ -184,7 +204,6 @@ QWidget *RecordFormWidget::createEditor(const Field &field)
         spin->setReadOnly(!editable);
         if (!editable && !field.placeholderText.isEmpty() && spin->value() == spin->minimum())
             spin->setSpecialValueText(field.placeholderText);
-        spin->setFixedHeight(36);
         editor = spin;
         break;
     }
@@ -202,7 +221,6 @@ QWidget *RecordFormWidget::createEditor(const Field &field)
             && qFuzzyCompare(spin->value() + 1.0, spin->minimum() + 1.0)) {
             spin->setSpecialValueText(field.placeholderText);
         }
-        spin->setFixedHeight(36);
         editor = spin;
         break;
     }
@@ -229,7 +247,6 @@ QWidget *RecordFormWidget::createEditor(const Field &field)
             edit->setCalendarPopup(false);
             edit->setButtonSymbols(QAbstractSpinBox::NoButtons);
         }
-        edit->setFixedHeight(36);
         editor = edit;
         break;
     }
@@ -247,7 +264,6 @@ QWidget *RecordFormWidget::createEditor(const Field &field)
             edit->setCalendarPopup(false);
             edit->setButtonSymbols(QAbstractSpinBox::NoButtons);
         }
-        edit->setFixedHeight(36);
         editor = edit;
         break;
     }
@@ -259,7 +275,6 @@ QWidget *RecordFormWidget::createEditor(const Field &field)
         const int defaultIndex = combo->findData(field.enumFallbackValue());
         combo->setCurrentIndex(defaultIndex >= 0 ? defaultIndex : 0);
         combo->setEnabled(editable);
-        combo->setFixedHeight(36);
         combo->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
         combo->setMinimumContentsLength(8);
         editor = combo;
@@ -276,7 +291,6 @@ QWidget *RecordFormWidget::createEditor(const Field &field)
         const int defaultIndex = combo->findData(field.optionFallback());
         combo->setCurrentIndex(defaultIndex >= 0 ? defaultIndex : 0);
         combo->setEnabled(editable);
-        combo->setFixedHeight(36);
         combo->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
         combo->setMinimumContentsLength(8);
         editor = combo;

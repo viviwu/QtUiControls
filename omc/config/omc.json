@@ -5,11 +5,21 @@
   "version": "2.0.0",
   "groups": [
     {
-      "name": "客户管理",
+      "name": "资金账号客户",
       "modules": [
-        "legacy_acct",
+        "legacy_acct"
+      ]
+    },
+    {
+      "name": "个人客户",
+      "modules": [
         "indi_trader",
-        "indi_acct",
+        "indi_acct"
+      ]
+    },
+    {
+      "name": "机构客户",
+      "modules": [
         "institution",
         "product",
         "inst_trader",
@@ -30,7 +40,8 @@
       "modules": [
         "operator",
         "adminuser_role",
-        "tradeuser_role"
+        "tradeuser_role",
+        "trader_migration"
       ]
     },
     {
@@ -86,21 +97,6 @@
   ],
   "permissions": {
     "adminuser_role": [
-      {
-        "category": "交易权限",
-        "name": "一键撤单权限",
-        "permission_id": 10
-      },
-      {
-        "category": "交易权限",
-        "name": "盘前根据条件自动撤单权限(国联证券)",
-        "permission_id": 8
-      },
-      {
-        "category": "交易权限",
-        "name": "盘前根据条件自动撤单权限(华鑫资管)",
-        "permission_id": 100
-      },
       {
         "category": "管理权限",
         "name": "系统管理员",
@@ -237,138 +233,17 @@
         "category": "交易权限",
         "name": "盘前根据条件自动撤单权限(华鑫资管)",
         "permission_id": 100
-      },
-      {
-        "category": "管理权限",
-        "name": "系统管理员",
-        "permission_id": 10000
-      },
-      {
-        "category": "管理权限",
-        "name": "业务运营人员",
-        "permission_id": 10001
-      },
-      {
-        "category": "管理权限",
-        "name": "重启系统",
-        "permission_id": 10100
-      },
-      {
-        "category": "管理权限",
-        "name": "交易网关监控",
-        "permission_id": 10101
-      },
-      {
-        "category": "管理权限",
-        "name": "行情网关监控",
-        "permission_id": 10102
-      },
-      {
-        "category": "管理权限",
-        "name": "证券板块交易规则",
-        "permission_id": 10103
-      },
-      {
-        "category": "管理权限",
-        "name": "证券交易规则",
-        "permission_id": 10104
-      },
-      {
-        "category": "管理权限",
-        "name": "登录日志",
-        "permission_id": 10105
-      },
-      {
-        "category": "管理权限",
-        "name": "系统配置",
-        "permission_id": 10106
-      },
-      {
-        "category": "管理权限",
-        "name": "协议管理",
-        "permission_id": 10107
-      },
-      {
-        "category": "管理权限",
-        "name": "系统管理人员",
-        "permission_id": 10108
-      },
-      {
-        "category": "管理权限",
-        "name": "管理员角色",
-        "permission_id": 10109
-      },
-      {
-        "category": "管理权限",
-        "name": "交易员角色",
-        "permission_id": 10110
-      },
-      {
-        "category": "管理权限",
-        "name": "下单委托",
-        "permission_id": 10111
-      },
-      {
-        "category": "管理权限",
-        "name": "撤单委托",
-        "permission_id": 10112
-      },
-      {
-        "category": "管理权限",
-        "name": "账户持仓",
-        "permission_id": 10113
-      },
-      {
-        "category": "管理权限",
-        "name": "成交回报",
-        "permission_id": 10114
-      },
-      {
-        "category": "管理权限",
-        "name": "管理人信息",
-        "permission_id": 10115
-      },
-      {
-        "category": "管理权限",
-        "name": "产品信息",
-        "permission_id": 10116
-      },
-      {
-        "category": "管理权限",
-        "name": "交易员信息",
-        "permission_id": 10117
-      },
-      {
-        "category": "管理权限",
-        "name": "交易员绑定信息",
-        "permission_id": 10118
-      },
-      {
-        "category": "管理权限",
-        "name": "个人交易员",
-        "permission_id": 10119
-      },
-      {
-        "category": "管理权限",
-        "name": "个人资金账号",
-        "permission_id": 10120
-      },
-      {
-        "category": "管理权限",
-        "name": "资金账号",
-        "permission_id": 10121
       }
     ]
   },
   "modules": {
     "legacy_acct": {
-      "group": "客户管理",
+      "group": "资金账号客户",
       "icon": "资",
-      "canCreate": true,
+      "canCreate": false,
       "canEdit": true,
-      "canDelete": true,
+      "canDelete": false,
       "actions": [
-        "nullify",
         "export"
       ],
       "api": {
@@ -390,20 +265,14 @@
           "is_primary": 1,
           "currency_type": 1
         },
-        "actions": {
-          "nullify": {
-            "method": "PUT",
-            "path": "/data/account",
-            "body": {
-              "id": "$id",
-              "state": 0
-            }
-          }
-        }
+        "actions": {}
       },
       "schema": {
         "name": "legacy_acct",
         "title": "资金账号",
+        "tableOrder": ["account_no","name","state","type","counter_name","counter_type","is_primary","currency_type","info","market_val","sec_market_val","total_amt","avail_amt","withdraw_amt","frozen_amt","buy_frozen_amt","cum_pnl","float_pnl","day_fee","day_pnl","lastday_amt","id"],
+        "fieldLabels": {"counter_name": "柜台名称", "total_amt": "所有资金", "buy_frozen_amt": "冻结资金"},
+        "formOrder": ["account_no","password"],
         "windowTitle": "资金账号",
         "subtitle": "存量资金账号档案、资金概况与柜台归属",
         "recordLabel": "资金账号",
@@ -453,7 +322,8 @@
             "name": "所属交易员",
             "type": "string",
             "width": 100,
-            "editable": false
+            "editable": false,
+            "inTable": false
           },
           {
             "key": "trader_username",
@@ -740,14 +610,16 @@
       }
     },
     "indi_trader": {
-      "group": "客户管理",
+      "group": "个人客户",
       "icon": "个",
       "canCreate": true,
       "canEdit": true,
-      "canDelete": true,
+      "canDelete": false,
       "actions": [
+        "bind_account_create",
+        "bind_account_delete",
         "reset_password",
-        "nullify",
+        "roles",
         "export"
       ],
       "api": {
@@ -772,28 +644,99 @@
           "username": "S${cust_code}"
         },
         "actions": {
+          "bind_account_create": {
+            "label": "新增绑定资金账户"
+          },
+          "bind_account_delete": {
+            "label": "解除绑定资金账户"
+          },
           "reset_password": {
+            "label": "重置密码",
             "method": "PUT",
             "path": "/data/tradeuser",
             "body": {
               "id": "$id",
-              "password": "$password",
+              "password": "123123",
               "is_init_pass": 1
             }
           },
-          "nullify": {
+          "roles": {
+            "label": "交易员角色",
             "method": "PUT",
-            "path": "/data/tradeuser",
+            "path": "/data/tradeuser_role",
+            "specialUpdate": "tradeuser_role",
+            "roleModule": "tradeuser_role",
+            "userKey": "trader_id",
+            "queryUserKey": "trader_id",
             "body": {
-              "id": "$id",
-              "state": -1
+              "trader_id": "$id",
+              "role_id_list": "$role_id_list"
             }
           }
         }
       },
+      "links": [
+        {
+          "id": "accounts",
+          "action": "bind_account_create",
+          "module": "indi_acct",
+          "foreignKey": "trader_username",
+          "parentField": "username",
+          "parentIdKey": "trader_id",
+          "countField": "acc_count",
+          "label": "资金账号",
+          "title": "新增绑定资金账户",
+          "emptyHint": "暂无可绑定的个人资金账号",
+          "create": true,
+          "columns": [
+            "cust_code",
+            "trader_name",
+            "type",
+            "account_no",
+            "state"
+          ],
+          "inherit": {
+            "trader_username": "username",
+            "trader_name": "name",
+            "cust_code": "cust_code"
+          }
+        },
+        {
+          "id": "accounts_unbind",
+          "action": "bind_account_delete",
+          "module": "indi_acct",
+          "foreignKey": "trader_username",
+          "parentField": "username",
+          "countField": "acc_count",
+          "label": "资金账号",
+          "title": "解除绑定资金账户",
+          "bind": true,
+          "unbindOnly": true,
+          "clearFields": [
+            "trader_username",
+            "trader_name"
+          ],
+          "queryPath": "/data/account",
+          "queryKey": "trader_id",
+          "updatePath": "/data/tradeuser_account",
+          "updateSpecial": "tradeuser_account",
+          "updateKey": "trader_id",
+          "listKey": "account_id_list",
+          "columns": [
+            "cust_code",
+            "trader_name",
+            "type",
+            "account_no",
+            "state"
+          ]
+        }
+      ],
       "schema": {
         "name": "indi_trader",
         "title": "个人交易员",
+        "tableOrder": ["username","name","cust_code","auth_mac","auth_ip","state","acc_count","update_time","create_date","password","id","cust_id","institution_id"],
+        "fieldLabels": {"id": "记录编号", "cust_id": "客户标记", "institution_id": "机构编号"},
+        "formOrder": ["cust_code","name","auth_mac","auth_ip","state","username"],
         "windowTitle": "个人交易员",
         "subtitle": "个人交易员账号、授权终端与角色分配",
         "recordLabel": "个人交易员",
@@ -884,6 +827,7 @@
             "type": "string",
             "tableStyle": "badge",
             "width": 176,
+            "inTable": false,
             "placeholder": "多个角色以英文逗号分隔",
             "inCreate": false,
             "inEdit": false
@@ -914,12 +858,13 @@
             "default": 0,
             "tableStyle": "badge",
             "width": 92,
+            "inTable": false,
             "inCreate": false,
             "inEdit": false
           },
           {
             "key": "auth_ip",
-            "name": "授权IP",
+            "name": "IP地址",
             "type": "string",
             "width": 116,
             "placeholder": "如：10.1.66.37",
@@ -929,7 +874,7 @@
           },
           {
             "key": "auth_mac",
-            "name": "授权MAC",
+            "name": "MAC地址",
             "type": "string",
             "width": 150,
             "placeholder": "如：AA-11-22-CC-BB-A0",
@@ -1035,22 +980,33 @@
           },
           {
             "key": "update_time",
-            "name": "更新日期时间",
+            "name": "更新日期",
             "type": "datetime",
             "editable": false,
             "width": 180
+          },
+          {
+            "key": "role_ids",
+            "name": "已授权角色",
+            "type": "string",
+            "editable": true,
+            "inTable": false,
+            "inCreate": false,
+            "inEdit": false,
+            "default": "",
+            "placeholder": "通过「角色授权」维护，逗号分隔的角色编号"
           }
         ]
-      }
+      },
+      "rbacCategory": "trader"
     },
     "indi_acct": {
-      "group": "客户管理",
+      "group": "个人客户",
       "icon": "个",
-      "canCreate": true,
+      "canCreate": false,
       "canEdit": true,
-      "canDelete": true,
+      "canDelete": false,
       "actions": [
-        "nullify",
         "export"
       ],
       "api": {
@@ -1072,20 +1028,14 @@
           "is_primary": 1,
           "currency_type": 1
         },
-        "actions": {
-          "nullify": {
-            "method": "PUT",
-            "path": "/data/account",
-            "body": {
-              "id": "$id",
-              "state": 0
-            }
-          }
-        }
+        "actions": {}
       },
       "schema": {
         "name": "indi_acct",
         "title": "个人资金账号",
+        "tableOrder": ["trader_username","trader_name","cust_code","account_no","type","counter_name","counter_type","state","is_primary","currency_type","info","name","password","market_val","sec_market_val","total_amt","avail_amt","withdraw_amt","frozen_amt","buy_frozen_amt","cum_pnl","float_pnl","day_fee","day_pnl","lastday_amt","id","cust_id"],
+        "fieldLabels": {"trader_name": "交易员姓名", "counter_name": "柜台节点", "is_primary": "是否主账号", "total_amt": "所有资金", "buy_frozen_amt": "冻结资金"},
+        "formOrder": ["cust_code","trader_username","trader_name","type","account_no","counter_name"],
         "windowTitle": "个人资金账号",
         "subtitle": "产品与客户下挂资金账号、资金概况与作废管理",
         "recordLabel": "个人资金账号",
@@ -1145,7 +1095,8 @@
             "type": "string",
             "width": 110,
             "editable": false,
-            "inCreate": true
+            "inCreate": true,
+            "inEdit": false
           },
           {
             "key": "state",
@@ -1389,10 +1340,21 @@
             "editable": false
           },
           {
+            "key": "trader_id",
+            "name": "交易员编号",
+            "type": "int",
+            "inTable": false,
+            "inCreate": false,
+            "inEdit": false,
+            "editable": false
+          },
+          {
             "key": "cust_code",
             "name": "客户代码",
             "type": "string",
+            "inCreate": true,
             "inEdit": false,
+            "editable": false,
             "pattern": "^[1-9]\\d{7}$",
             "patternHint": "8位数字，首位不能为0",
             "placeholder": "如：87654321"
@@ -1419,12 +1381,14 @@
       }
     },
     "institution": {
-      "group": "客户管理",
+      "group": "机构客户",
       "icon": "管",
       "canCreate": true,
       "canEdit": true,
-      "canDelete": true,
+      "canDelete": false,
       "actions": [
+        "new_product",
+        "new_trader",
         "export"
       ],
       "api": {
@@ -1432,11 +1396,64 @@
         "queryFields": [],
         "create": "/data/institution",
         "update": "/data/institution",
-        "delete": "/data/institution"
+        "delete": "/data/institution",
+        "actions": {
+          "new_product": {
+            "label": "新增产品信息"
+          },
+          "new_trader": {
+            "label": "新增交易员信息"
+          }
+        }
       },
+      "links": [
+        {
+          "id": "products",
+          "action": "new_product",
+          "module": "product",
+          "foreignKey": "institution_id",
+          "parentField": "full_name",
+          "countField": "cust_count",
+          "label": "产品",
+          "title": "管理产品情况",
+          "emptyHint": "请在”产品信息“菜单中添加对应产品信息！",
+          "columns": [
+            "name",
+            "cust_code",
+            "state"
+          ],
+          "create": true,
+          "inherit": {
+            "institution_id": "full_name"
+          }
+        },
+        {
+          "id": "traders",
+          "action": "new_trader",
+          "module": "inst_trader",
+          "foreignKey": "institution_id",
+          "parentField": "full_name",
+          "countField": "tradeuser_count",
+          "label": "交易员",
+          "title": "管理交易员情况",
+          "emptyHint": "请在”交易员信息“菜单中添加交易员信息！",
+          "columns": [
+            "username",
+            "name",
+            "role_name",
+            "state"
+          ],
+          "create": true,
+          "inherit": {
+            "institution_id": "full_name"
+          }
+        }
+      ],
       "schema": {
         "name": "institution",
         "title": "管理人信息",
+        "tableOrder": ["id","full_name","cust_count","tradeuser_count","update_time","create_date"],
+        "formOrder": ["full_name"],
         "windowTitle": "管理人信息",
         "subtitle": "机构管理人档案与下挂产品、交易员数量",
         "recordLabel": "管理人",
@@ -1448,7 +1465,7 @@
         "fields": [
           {
             "key": "id",
-            "name": "编号",
+            "name": "管理人ID",
             "type": "int",
             "autoFill": "primaryKey",
             "width": 64,
@@ -1466,17 +1483,17 @@
           },
           {
             "key": "cust_count",
-            "name": "产品数量",
+            "name": "管理产品数量",
             "type": "int",
             "editable": false,
-            "width": 96
+            "width": 110
           },
           {
             "key": "tradeuser_count",
-            "name": "交易员数量",
+            "name": "管理交易员数量",
             "type": "int",
             "editable": false,
-            "width": 100
+            "width": 120
           },
           {
             "key": "create_date",
@@ -1487,7 +1504,7 @@
           },
           {
             "key": "update_time",
-            "name": "更新日期时间",
+            "name": "更新日期",
             "type": "datetime",
             "editable": false,
             "width": 180
@@ -1496,13 +1513,16 @@
       }
     },
     "product": {
-      "group": "客户管理",
+      "group": "机构客户",
       "icon": "产",
-      "canCreate": true,
+      "canCreate": false,
       "canEdit": true,
-      "canDelete": true,
+      "canDelete": false,
       "actions": [
-        "export"
+        "export",
+        "child_create",
+        "child_edit",
+        "child_delete"
       ],
       "api": {
         "list": "/data/cust",
@@ -1511,11 +1531,40 @@
         ],
         "create": "/data/cust",
         "update": "/data/cust",
-        "delete": "/data/cust"
+        "delete": "/data/cust",
+        "actions": {
+          "child_create": {
+            "label": "新增产品资金账号"
+          },
+          "child_edit": {
+            "label": "修改产品资金账号"
+          },
+          "child_delete": {
+            "label": "删除产品资金账号"
+          }
+        }
+      },
+      "child": {
+        "module": "product_acct",
+        "foreignKey": "cust_id",
+        "countField": "acc_count",
+        "label": "资金账号",
+        "inherit": {
+          "cust_name": "name",
+          "cust_code": "cust_code",
+          "institution_id": "institution_id",
+          "name": "name"
+        },
+        "immutableInEdit": [
+          "account_no",
+          "type"
+        ]
       },
       "schema": {
         "name": "product",
         "title": "产品信息",
+        "tableOrder": ["institution_id","name","cust_code","state","acc_count","create_date","update_time"],
+        "formOrder": ["institution_id","name","cust_code","state"],
         "windowTitle": "产品信息",
         "subtitle": "管理人旗下产品与绑定资金账号",
         "recordLabel": "产品",
@@ -1536,6 +1585,7 @@
             "type": "int",
             "autoFill": "primaryKey",
             "width": 64,
+            "inTable": false,
             "editable": false
           },
           {
@@ -1560,18 +1610,19 @@
           },
           {
             "key": "institution_id",
-            "name": "所属管理人",
+            "name": "管理人名称",
             "type": "string",
             "width": 130,
-            "inCreate": false,
-            "inEdit": false
+            "inCreate": true,
+            "inEdit": true,
+            "editable": false
           },
           {
             "key": "acc_count",
-            "name": "资金账号数",
+            "name": "资金账号数量",
             "type": "int",
             "editable": false,
-            "width": 100
+            "width": 110
           },
           {
             "key": "state",
@@ -1580,13 +1631,13 @@
             "options": [
               {
                 "value": 1,
-                "label": "启用",
+                "label": "正常",
                 "tone": "green"
               },
               {
-                "value": 0,
-                "label": "停用",
-                "tone": "gray"
+                "value": -1,
+                "label": "作废",
+                "tone": "red"
               }
             ],
             "default": 1,
@@ -1602,7 +1653,7 @@
           },
           {
             "key": "update_time",
-            "name": "更新日期时间",
+            "name": "更新日期",
             "type": "datetime",
             "editable": false,
             "width": 180
@@ -1610,15 +1661,295 @@
         ]
       }
     },
-    "inst_trader": {
-      "group": "客户管理",
-      "icon": "交",
+    "product_acct": {
       "canCreate": true,
       "canEdit": true,
       "canDelete": true,
+      "actions": [],
+      "api": {
+        "list": "/data/account",
+        "queryFields": [
+          "cust_id",
+          "account_no"
+        ],
+        "create": "/data/account",
+        "update": "/data/account",
+        "delete": "/data/account",
+        "createDefaults": {
+          "is_primary": 1,
+          "currency_type": 1,
+          "state": 1,
+          "type": 1,
+          "counter_type": 1,
+          "password": "",
+          "info": ""
+        }
+      },
+      "schema": {
+        "name": "product_acct",
+        "title": "产品资金账号",
+        "windowTitle": "产品资金账号",
+        "subtitle": "产品下挂的资金账号",
+        "recordLabel": "资金账号",
+        "displayField": "account_no",
+        "searchFields": [
+          "account_no",
+          "cust_name",
+          "cust_code"
+        ],
+        "filterFields": [
+          "state",
+          "type"
+        ],
+        "fields": [
+          {
+            "key": "id",
+            "name": "编号",
+            "type": "int",
+            "autoFill": "primaryKey",
+            "width": 64,
+            "inTable": false,
+            "editable": false
+          },
+          {
+            "key": "trader_id",
+            "name": "绑定交易员",
+            "type": "int",
+            "inTable": false,
+            "inCreate": false,
+            "inEdit": false,
+            "editable": false
+          },
+          {
+            "key": "cust_id",
+            "name": "产品ID",
+            "type": "int",
+            "editable": false,
+            "inTable": false
+          },
+          {
+            "key": "cust_name",
+            "name": "产品名称",
+            "type": "string",
+            "width": 150,
+            "editable": false,
+            "inCreate": true,
+            "inEdit": true
+          },
+          {
+            "key": "cust_code",
+            "name": "产品代码",
+            "type": "string",
+            "width": 116,
+            "editable": false,
+            "inCreate": true,
+            "inEdit": true
+          },
+          {
+            "key": "institution_id",
+            "name": "管理人名称",
+            "type": "string",
+            "width": 140,
+            "editable": false,
+            "inTable": false,
+            "inCreate": true,
+            "inEdit": false
+          },
+          {
+            "key": "account_no",
+            "name": "资金账号",
+            "type": "string",
+            "required": true,
+            "width": 120,
+            "pattern": "^[1-9]\\d{7}$",
+            "patternHint": "8位数字，首位不能为0",
+            "placeholder": "请输入 8 位资金账号",
+            "inCreate": true,
+            "inEdit": true
+          },
+          {
+            "key": "type",
+            "name": "资金账号类型",
+            "type": "enum",
+            "required": true,
+            "options": [
+              {
+                "value": 1,
+                "label": "股票账号",
+                "tone": "blue"
+              },
+              {
+                "value": 2,
+                "label": "信用账号",
+                "tone": "amber"
+              },
+              {
+                "value": 3,
+                "label": "期权账号",
+                "tone": "purple"
+              }
+            ],
+            "default": 1,
+            "tableStyle": "badge",
+            "width": 110,
+            "inCreate": true,
+            "inEdit": true
+          },
+          {
+            "key": "counter_name",
+            "name": "柜台节点",
+            "type": "string",
+            "required": true,
+            "width": 120,
+            "placeholder": "如：stock_trade",
+            "default": "stock_trade",
+            "inTable": false,
+            "inCreate": true,
+            "inEdit": true
+          },
+          {
+            "key": "counter_type",
+            "name": "柜台类型",
+            "type": "enum",
+            "options": [
+              {
+                "value": 1,
+                "label": "金证集中交易系统",
+                "tone": "blue"
+              },
+              {
+                "value": 2,
+                "label": "金证极速交易系统",
+                "tone": "purple"
+              }
+            ],
+            "default": 1,
+            "width": 150,
+            "editable": false,
+            "inTable": false,
+            "inCreate": false,
+            "inEdit": false
+          },
+          {
+            "key": "state",
+            "name": "状态",
+            "type": "enum",
+            "required": true,
+            "options": [
+              {
+                "value": 1,
+                "label": "正常",
+                "tone": "green"
+              },
+              {
+                "value": 0,
+                "label": "冻结",
+                "tone": "gray"
+              },
+              {
+                "value": -1,
+                "label": "作废",
+                "tone": "red"
+              }
+            ],
+            "default": 1,
+            "tableStyle": "badge",
+            "width": 84,
+            "inCreate": true,
+            "inEdit": true
+          },
+          {
+            "key": "name",
+            "name": "账号标签",
+            "type": "string",
+            "width": 120,
+            "inTable": false,
+            "inCreate": false,
+            "inEdit": false
+          },
+          {
+            "key": "is_primary",
+            "name": "主账号",
+            "type": "enum",
+            "options": [
+              {
+                "value": 1,
+                "label": "是",
+                "tone": "green"
+              },
+              {
+                "value": 0,
+                "label": "否",
+                "tone": "gray"
+              }
+            ],
+            "default": 1,
+            "width": 76,
+            "inTable": false,
+            "inCreate": false,
+            "inEdit": false
+          },
+          {
+            "key": "currency_type",
+            "name": "货币类型",
+            "type": "enum",
+            "options": [
+              {
+                "value": 1,
+                "label": "人民币",
+                "tone": "blue"
+              },
+              {
+                "value": 2,
+                "label": "美元",
+                "tone": "amber"
+              },
+              {
+                "value": 8,
+                "label": "港币",
+                "tone": "green"
+              }
+            ],
+            "default": 1,
+            "width": 88,
+            "inTable": false,
+            "inCreate": false,
+            "inEdit": false
+          },
+          {
+            "key": "password",
+            "name": "交易密码",
+            "type": "string",
+            "tableStyle": "masked",
+            "inTable": false,
+            "default": "",
+            "inCreate": false,
+            "inEdit": false
+          },
+          {
+            "key": "info",
+            "name": "备注信息",
+            "type": "string",
+            "width": 140,
+            "inTable": false,
+            "inCreate": false,
+            "inEdit": false
+          }
+        ]
+      }
+    },
+    "inst_trader": {
+      "group": "机构客户",
+      "icon": "交",
+      "canCreate": false,
+      "canEdit": true,
+      "canDelete": false,
+      "refreshLast": true,
       "actions": [
         "reset_password",
-        "nullify",
+        "bind_accounts",
+        "bind_vips",
+        "roles",
         "export"
       ],
       "api": {
@@ -1634,34 +1965,116 @@
         "createDefaults": {
           "is_init_pass": 1,
           "password": "123321",
-          "state": 1
+          "state": 1,
+          "auth_mac": "",
+          "auth_ip": ""
         },
         "actions": {
           "reset_password": {
+            "label": "重置密码",
             "method": "PUT",
             "path": "/data/pro_tradeuser",
             "body": {
               "id": "$id",
-              "password": "$password",
+              "password": "123321",
               "is_init_pass": 1
             }
           },
-          "nullify": {
+          "bind_accounts": {
+            "label": "新增、解除绑定资金账号",
+            "when": {
+              "field": "username",
+              "prefixes": [
+                "V",
+                "P"
+              ]
+            }
+          },
+          "bind_vips": {
+            "label": "新增、解除绑定大V交易员",
+            "when": {
+              "field": "username",
+              "prefixes": [
+                "V",
+                "P"
+              ],
+              "negate": true
+            }
+          },
+          "roles": {
+            "label": "交易员角色",
+            "when": {
+              "field": "username",
+              "prefixes": [
+                "V",
+                "P"
+              ]
+            },
             "method": "PUT",
-            "path": "/data/pro_tradeuser",
+            "path": "/data/tradeuser_role",
+            "specialUpdate": "tradeuser_role",
+            "roleModule": "tradeuser_role",
+            "userKey": "trader_id",
+            "queryUserKey": "trader_id",
             "body": {
-              "id": "$id",
-              "state": -1
+              "trader_id": "$id",
+              "role_id_list": "$role_id_list"
             }
           }
         }
       },
+      "links": [
+        {
+          "id": "accounts",
+          "action": "bind_accounts",
+          "module": "product_acct",
+          "idField": "id",
+          "boundField": "trader_id",
+          "columns": [
+            "cust_name",
+            "cust_code",
+            "type",
+            "account_no"
+          ],
+          "title": "新增、解除绑定资金账号",
+          "bind": true,
+          "queryPath": "/data/pro_tradeuser_account",
+          "updatePath": "/data/pro_tradeuser_account",
+          "updateSpecial": "tradeuser_account",
+          "queryKey": "trader_id",
+          "updateKey": "trader_id",
+          "listKey": "account_id_list"
+        },
+        {
+          "id": "vips",
+          "action": "bind_vips",
+          "module": "inst_trader",
+          "idField": "id",
+          "boundField": "leader_id",
+          "columns": [
+            "institution_id",
+            "username",
+            "name",
+            "state"
+          ],
+          "title": "新增、解除绑定大V交易员",
+          "bind": true,
+          "queryPath": "/data/tradeuser_group",
+          "updatePath": "/data/tradeuser_group",
+          "updateSpecial": "tradeuser_account",
+          "queryKey": "trader_id",
+          "updateKey": "trader_id",
+          "listKey": "leader_trade_id_list"
+        }
+      ],
       "schema": {
         "name": "inst_trader",
-        "title": "交易员信息",
-        "windowTitle": "交易员信息",
+        "title": "机构交易员",
+        "tableOrder": ["institution_id","username","name","auth_mac","auth_ip","state","role_name","update_time","create_date","id"],
+        "formOrder": ["institution_id","username","name","auth_mac","auth_ip","state","role_name","max_cancel_order_rank","max_lock_order_amount"],
+        "windowTitle": "机构交易员",
         "subtitle": "机构交易员账号、所属管理人与风控额度",
-        "recordLabel": "交易员",
+        "recordLabel": "机构交易员",
         "displayField": "username",
         "searchFields": [
           "username",
@@ -1683,6 +2096,15 @@
             "editable": false
           },
           {
+            "key": "leader_id",
+            "name": "绑定大V",
+            "type": "int",
+            "inTable": false,
+            "inCreate": false,
+            "inEdit": false,
+            "editable": false
+          },
+          {
             "key": "username",
             "name": "交易员ID",
             "type": "string",
@@ -1701,11 +2123,12 @@
           },
           {
             "key": "institution_id",
-            "name": "所属管理人",
+            "name": "管理人名称",
             "type": "string",
             "width": 120,
-            "inCreate": false,
-            "inEdit": false
+            "inCreate": true,
+            "inEdit": true,
+            "editable": false
           },
           {
             "key": "role_name",
@@ -1713,7 +2136,8 @@
             "type": "string",
             "tableStyle": "badge",
             "width": 140,
-            "inCreate": false
+            "inCreate": true,
+            "inEdit": true
           },
           {
             "key": "cust_code",
@@ -1737,7 +2161,7 @@
           },
           {
             "key": "auth_ip",
-            "name": "授权IP",
+            "name": "IP地址",
             "type": "string",
             "width": 112,
             "pattern": "^(\\*|(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)(\\.(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)){3}(;(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)(\\.(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)){3})*)$",
@@ -1747,7 +2171,7 @@
           },
           {
             "key": "auth_mac",
-            "name": "授权MAC",
+            "name": "MAC地址",
             "type": "string",
             "width": 150,
             "pattern": "^(\\*|([0-9A-F]{2}-){5}[0-9A-F]{2}(;([0-9A-F]{2}-){5}[0-9A-F]{2})*)$",
@@ -1761,19 +2185,19 @@
             "type": "enum",
             "options": [
               {
-                "value": -1,
-                "label": "作废",
-                "tone": "red"
-              },
-              {
                 "value": 1,
                 "label": "正常",
                 "tone": "green"
               },
               {
                 "value": 0,
-                "label": "禁用",
-                "tone": "gray"
+                "label": "冻结",
+                "tone": "amber"
+              },
+              {
+                "value": -1,
+                "label": "作废",
+                "tone": "red"
               }
             ],
             "default": 1,
@@ -1799,26 +2223,31 @@
             "default": 0,
             "tableStyle": "badge",
             "width": 92,
+            "inTable": false,
             "inCreate": false,
             "inEdit": false
           },
           {
             "key": "max_cancel_order_rank",
-            "name": "最大撤单等级",
+            "name": "自动撤单排名阈值",
             "type": "int",
-            "width": 110,
-            "inCreate": false,
+            "width": 140,
+            "inTable": false,
+            "inCreate": true,
+            "inEdit": true,
             "min": -1,
             "max": 2147483647
           },
           {
             "key": "max_lock_order_amount",
-            "name": "锁单金额",
+            "name": "锁单额度",
             "type": "double",
             "tableStyle": "money",
             "decimals": 2,
             "width": 110,
-            "inCreate": false,
+            "inTable": false,
+            "inCreate": true,
+            "inEdit": true,
             "min": -1,
             "max": 999999999
           },
@@ -1827,6 +2256,7 @@
             "name": "绑定账号数",
             "type": "int",
             "editable": false,
+            "inTable": false,
             "width": 96
           },
           {
@@ -1902,16 +2332,28 @@
           },
           {
             "key": "update_time",
-            "name": "更新日期时间",
+            "name": "更新日期",
             "type": "datetime",
             "editable": false,
             "width": 180
+          },
+          {
+            "key": "role_ids",
+            "name": "已授权角色",
+            "type": "string",
+            "editable": true,
+            "inTable": false,
+            "inCreate": false,
+            "inEdit": false,
+            "default": "",
+            "placeholder": "通过「角色授权」维护，逗号分隔的角色编号"
           }
         ]
-      }
+      },
+      "rbacCategory": "trader"
     },
     "trader_acct_pair": {
-      "group": "客户管理",
+      "group": "机构客户",
       "icon": "交",
       "canCreate": false,
       "canEdit": false,
@@ -1929,6 +2371,8 @@
       "schema": {
         "name": "trader_acct_pair",
         "title": "交易员绑定信息",
+        "tableOrder": ["institution_id","username","name","role_name","cust_name","account_type","account_no","update_time","create_date"],
+        "fieldLabels": {"cust_name": "绑定名称", "account_type": "授权资金账号类型", "update_time": "更新日期"},
         "windowTitle": "交易员绑定信息",
         "subtitle": "机构交易员与授权资金账号的绑定关系",
         "recordLabel": "绑定关系",
@@ -2132,6 +2576,8 @@
       "schema": {
         "name": "order",
         "title": "下单委托",
+        "tableOrder": ["account_no","symbol","side","order_type","price","volume","trade_price","trade_amount","cancel_volume","biz_order_id","order_status","create_time","update_time","cancel_time","strategy_id","sub_account_id","sys_order_id","rej_msg","cl_order_id"],
+        "fieldLabels": {"account_no": "账户号码", "trade_amount": "成交数量", "create_time": "委托时间", "update_time": "更新日期"},
         "windowTitle": "下单委托",
         "subtitle": "全账户委托流水与成交进度",
         "recordLabel": "委托",
@@ -2544,6 +2990,8 @@
       "schema": {
         "name": "cancel_order",
         "title": "撤单委托",
+        "tableOrder": ["account_no","biz_order_id","biz_order_id_2_cancel","create_time","update_time","order_status","cancel_msg","strategy_id","strategy_type","sub_account_id","sys_order_id","cl_order_id"],
+        "fieldLabels": {"account_no": "账户号码", "create_time": "委托时间", "update_time": "更新日期"},
         "windowTitle": "撤单委托",
         "subtitle": "撤单指令流水与撤单状态",
         "recordLabel": "撤单委托",
@@ -2724,6 +3172,8 @@
       "schema": {
         "name": "position",
         "title": "账户持仓",
+        "tableOrder": ["account_no","strategy_id","sub_account_id","symbol","total_pos","total_avail","total_frozen","onway_vol","avrg_price","amount","cost","day_pnl","float_pnl","cum_pnl","id","create_time","update_time"],
+        "fieldLabels": {"update_time": "更新日期"},
         "windowTitle": "账户持仓",
         "subtitle": "策略子账号持仓、成本与盈亏",
         "recordLabel": "持仓",
@@ -2925,6 +3375,7 @@
       "schema": {
         "name": "execution",
         "title": "成交回报",
+        "tableOrder": ["exec_id","account_no","symbol","order_side","exec_price","exec_volume","exec_amount","exec_type","cl_order_id","sys_order_id","biz_order_id","exec_time","strategy_id","sub_account_id","client_id","id"],
         "windowTitle": "成交回报",
         "subtitle": "逐笔成交明细与成交金额",
         "recordLabel": "成交回报",
@@ -3223,9 +3674,9 @@
       "icon": "系",
       "canCreate": true,
       "canEdit": true,
-      "canDelete": true,
+      "canDelete": false,
       "actions": [
-        "reset_password",
+        "roles",
         "export"
       ],
       "api": {
@@ -3237,18 +3688,27 @@
         "create": "/data/adminuser",
         "update": "/data/adminuser",
         "delete": "/data/adminuser",
+        "createDefaults": {
+          "username": "user@csco",
+          "name": "Operator",
+          "password": "Pw.122333",
+          "state": 1,
+          "auth_ip": "*",
+          "auth_mac": "*",
+          "role": 0
+        },
         "actions": {
-          "reset_password": {
+          "roles": {
+            "label": "管理员角色",
             "method": "PUT",
-            "path": "/data/adminuser",
+            "path": "/data/adminuser_role",
+            "specialUpdate": "adminuser_role",
+            "roleModule": "adminuser_role",
+            "userKey": "admin_user_id",
+            "queryUserKey": "adminuser_id",
             "body": {
-              "id": "$id",
-              "username": "${username}",
-              "name": "${name}",
-              "auth_ip": "${auth_ip}",
-              "auth_mac": "${auth_mac}",
-              "state": "${state}",
-              "password": "$password"
+              "admin_user_id": "$id",
+              "role_id_list": "$role_id_list"
             }
           }
         }
@@ -3256,6 +3716,8 @@
       "schema": {
         "name": "operator",
         "title": "系统管理人员",
+        "tableOrder": ["username","password","name","auth_ip","auth_mac","state","id","create_date","update_time"],
+        "formOrder": ["username","password","name","auth_ip","auth_mac","state"],
         "windowTitle": "系统管理人员",
         "subtitle": "OMC 管理端账号与登录终端授权",
         "recordLabel": "管理员",
@@ -3350,13 +3812,25 @@
           },
           {
             "key": "update_time",
-            "name": "更新日期时间",
+            "name": "更新日期",
             "type": "datetime",
             "editable": false,
             "width": 180
+          },
+          {
+            "key": "role_ids",
+            "name": "已授权角色",
+            "type": "string",
+            "editable": true,
+            "inTable": false,
+            "inCreate": false,
+            "inEdit": false,
+            "default": "",
+            "placeholder": "通过「角色授权」维护，逗号分隔的角色编号"
           }
         ]
-      }
+      },
+      "rbacCategory": "admin"
     },
     "adminuser_role": {
       "group": "运营管理",
@@ -3389,6 +3863,9 @@
       "schema": {
         "name": "adminuser_role",
         "title": "管理员角色",
+        "tableOrder": ["id","name","info","state"],
+        "fieldLabels": {"id": "编号", "create_time": "创建日期", "update_time": "更新日期"},
+        "formOrder": ["name","info","state"],
         "windowTitle": "管理员角色",
         "subtitle": "管理端角色与功能权限配置",
         "recordLabel": "角色",
@@ -3431,12 +3908,12 @@
             "options": [
               {
                 "value": 1,
-                "label": "启用",
+                "label": "正常",
                 "tone": "green"
               },
               {
                 "value": 0,
-                "label": "停用",
+                "label": "禁用",
                 "tone": "gray"
               }
             ],
@@ -3472,7 +3949,8 @@
             "inTable": false
           }
         ]
-      }
+      },
+      "rbacCategory": "admin"
     },
     "tradeuser_role": {
       "group": "运营管理",
@@ -3505,6 +3983,9 @@
       "schema": {
         "name": "tradeuser_role",
         "title": "交易员角色",
+        "tableOrder": ["id","name","info","state"],
+        "fieldLabels": {"id": "编号", "create_time": "创建日期", "update_time": "更新日期"},
+        "formOrder": ["name","info","state"],
         "windowTitle": "交易员角色",
         "subtitle": "交易员角色与交易权限配置",
         "recordLabel": "角色",
@@ -3547,12 +4028,12 @@
             "options": [
               {
                 "value": 1,
-                "label": "启用",
+                "label": "正常",
                 "tone": "green"
               },
               {
                 "value": 0,
-                "label": "停用",
+                "label": "禁用",
                 "tone": "gray"
               }
             ],
@@ -3588,14 +4069,112 @@
             "inTable": false
           }
         ]
-      }
+      },
+      "rbacCategory": "trader"
+    },
+    "trader_migration": {
+      "group": "运营管理",
+      "icon": "迁",
+      "canCreate": false,
+      "canEdit": false,
+      "canDelete": false,
+      "actions": [
+        "export"
+      ],
+      "api": {
+        "list": "/data/trader_migration",
+        "queryFields": [
+          "migration_status"
+        ]
+      },
+      "schema": {
+        "name": "trader_migration",
+        "title": "用户信创迁移",
+        "windowTitle": "用户信创迁移",
+        "subtitle": "交易员信创迁移状态查询",
+        "recordLabel": "迁移记录",
+        "displayField": "trader_name",
+        "searchFields": [
+          "trader_name"
+        ],
+        "filterFields": [
+          "migration_status"
+        ],
+        "fields": [
+          {
+            "key": "id",
+            "name": "编号",
+            "type": "int",
+            "autoFill": "primaryKey",
+            "width": 64,
+            "editable": false
+          },
+          {
+            "key": "create_time",
+            "name": "创建时间",
+            "type": "datetime",
+            "editable": false,
+            "width": 180
+          },
+          {
+            "key": "trader_name",
+            "name": "交易员名称",
+            "type": "string",
+            "editable": false,
+            "width": 160
+          },
+          {
+            "key": "migration_status",
+            "name": "信创迁移状态",
+            "type": "enum",
+            "options": [
+              {
+                "value": 0,
+                "label": "初始状态",
+                "tone": "gray"
+              },
+              {
+                "value": 1,
+                "label": "待迁移信创",
+                "tone": "blue"
+              },
+              {
+                "value": 2,
+                "label": "已迁出非信创",
+                "tone": "amber"
+              },
+              {
+                "value": 3,
+                "label": "已迁入信创",
+                "tone": "green"
+              },
+              {
+                "value": 65535,
+                "label": "未知状态",
+                "tone": "gray"
+              }
+            ],
+            "tableStyle": "badge",
+            "width": 140,
+            "editable": false
+          },
+          {
+            "key": "update_time",
+            "name": "更新时间",
+            "type": "datetime",
+            "editable": false,
+            "width": 180
+          }
+        ]
+      },
+      "rbacCategory": "admin"
     },
     "agreement": {
       "group": "合规风控",
       "icon": "协",
       "canCreate": true,
       "canEdit": true,
-      "canDelete": true,
+      "canDelete": false,
       "actions": [
         "export"
       ],
@@ -3611,6 +4190,9 @@
       "schema": {
         "name": "agreement",
         "title": "协议管理",
+        "tableOrder": ["agreement_type","agreement_version","state","id","agreement_content"],
+        "fieldLabels": {"agreement_type": "协议类型(编号)", "state": "账号状态"},
+        "formOrder": ["agreement_type","state","agreement_content"],
         "windowTitle": "协议管理",
         "subtitle": "用户协议版本、类型与协议正文",
         "recordLabel": "协议",
@@ -3705,6 +4287,8 @@
       "schema": {
         "name": "sec_type_info",
         "title": "证券板块交易规则",
+        "tableOrder": ["exchange_id","security_major_type","security_type","security_type_name","price_decimals","min_change_point","price_tick","lot_size","ticker_prefix","trade_mode","upper_limit_rate","lower_limit_rate","limit_ask_qty_dn_limit","limit_ask_qty_unit","limit_ask_qty_up_limit","limit_bid_qty_dn_limit","limit_bid_qty_unit","limit_bid_qty_up_limit","market_ask_qty_dn_limit","market_ask_qty_unit","market_ask_qty_up_limit","market_bid_qty_dn_limit","market_bid_qty_unit","market_bid_qty_up_limit","multiple","id"],
+        "fieldLabels": {"price_decimals": "价格精度(小数位)", "min_change_point": "价格最小变动单位", "lot_size": "每手数值", "limit_ask_qty_dn_limit": "买入数量下限", "limit_ask_qty_unit": "买入数量单位", "limit_ask_qty_up_limit": "买入数量上限", "limit_bid_qty_dn_limit": "卖出数量下限", "limit_bid_qty_unit": "卖出数量单位", "limit_bid_qty_up_limit": "卖出数量上限", "market_ask_qty_dn_limit": "买方数量下限", "market_ask_qty_unit": "买方数量单位", "market_ask_qty_up_limit": "买方数量上限", "market_bid_qty_dn_limit": "卖方数量下限", "market_bid_qty_unit": "卖方数量单位", "market_bid_qty_up_limit": "卖方数量上限", "multiple": "合约乘数", "id": "id"},
         "windowTitle": "证券板块交易规则",
         "subtitle": "按交易所与证券类型定义的价格精度、手数与限价参数",
         "recordLabel": "板块规则",
@@ -3926,6 +4510,8 @@
       "schema": {
         "name": "sec_info",
         "title": "证券交易规则",
+        "tableOrder": ["security_code","security_name","sec_full_name","sec_major_type","security_type","exchange_id","trade_mode","price_decimals","price_tick","min_change_point","lot_size","lower_limit_rate","upper_limit_rate","is_suspended","limit_ask_qty_dn_limit","limit_ask_qty_unit","limit_ask_qty_up_limit","limit_bid_qty_dn_limit","limit_bid_qty_unit","limit_bid_qty_up_limit","market_ask_qty_dn_limit","market_ask_qty_unit","market_ask_qty_up_limit","market_bid_qty_dn_limit","market_bid_qty_unit","market_bid_qty_up_limit","multiple","id"],
+        "fieldLabels": {"price_decimals": "价格小数位数", "price_tick": "最小变价单位", "min_change_point": "价格小数位数", "lot_size": "每手数值", "lower_limit_rate": "跌停限幅", "upper_limit_rate": "涨停限幅", "is_suspended": "是否停牌", "limit_ask_qty_unit": "限价卖出最小单位", "limit_bid_qty_unit": "限价买入最小单位", "market_ask_qty_unit": "市价卖出最小单位", "market_bid_qty_unit": "市价买入最小单位", "multiple": "合约乘数", "id": "ID"},
         "windowTitle": "证券交易规则",
         "subtitle": "逐只证券的交易参数与限价规则",
         "recordLabel": "证券规则",
@@ -4167,6 +4753,7 @@
       "schema": {
         "name": "signlog",
         "title": "登录日志",
+        "tableOrder": ["account_no","account_type","client_info","sign_time","mac_address","lan_ip","wan_ip","client_name","client_num","mark","sign_result","sign_message","id"],
         "windowTitle": "登录日志",
         "subtitle": "交易终端登录审计记录",
         "recordLabel": "日志",
@@ -4305,7 +4892,7 @@
       "icon": "系",
       "canCreate": true,
       "canEdit": true,
-      "canDelete": true,
+      "canDelete": false,
       "actions": [],
       "api": {
         "list": "/data/config",
@@ -4320,6 +4907,8 @@
       "schema": {
         "name": "config",
         "title": "系统配置",
+        "tableOrder": ["id","config_item_name","config_item_value","instance_name","module_name","description"],
+        "formOrder": ["config_item_name","config_item_value","instance_name","module_name","description"],
         "windowTitle": "系统配置",
         "subtitle": "各模块实例的运行参数配置项",
         "recordLabel": "配置项",
@@ -4400,6 +4989,8 @@
       "schema": {
         "name": "trade_gateway",
         "title": "交易网关",
+        "tableOrder": ["username","mac_addr","client_term_id","is_login","is_kicked_out","is_logout","login_cnt","kicked_out_cnt","last_login_time","last_logout_time","last_kicked_out_time","last_recv_msg_time","last_sess_lost_time","pending_msg_q_len","sess_discarded_msg_cnt","sess_lost_cnt","accu_discarded_msg_cnt","is_sending_blocked","is_sess_lost"],
+        "fieldLabels": {"is_logout": "已下线？", "last_kicked_out_time": "上次被踢出时间", "last_recv_msg_time": "最后接收消息时间", "last_sess_lost_time": "上次会话丢失时间", "pending_msg_q_len": "传输中消息长度", "sess_discarded_msg_cnt": "会话已丢弃消息数", "sess_lost_cnt": "会话丢失消息数", "accu_discarded_msg_cnt": "累计丢弃消息数", "is_sending_blocked": "发送队列是否阻塞"},
         "windowTitle": "交易网关",
         "subtitle": "交易网关会话在线状态、登录与消息丢弃统计",
         "recordLabel": "交易网关会话",
@@ -4578,6 +5169,8 @@
       "schema": {
         "name": "market_gateway",
         "title": "行情网关",
+        "tableOrder": ["username","mac_addr","client_term_id","is_login","is_logout","is_sess_lost","sess_lost_cnt","is_sending_blocked","is_kicked_out","kicked_out_cnt","last_kicked_out_time","last_login_time","last_sess_lost_time","last_recv_msg_time","last_logout_time","login_cnt","pending_msg_q_len","sess_discarded_md_msg_cnt","sess_discarded_msg_cnt","accu_discarded_md_msg_cnt","accu_discarded_msg_cnt","subscribed_symbols"],
+        "fieldLabels": {"is_logout": "已下线？", "is_sess_lost": "会话丢失？", "is_sending_blocked": "发送队列是否阻塞", "is_kicked_out": "被踢出？", "last_kicked_out_time": "上次被踢下线时间", "last_login_time": "上次登录时间", "last_sess_lost_time": "上次会话丢失时间", "last_recv_msg_time": "最后接收消息时间", "pending_msg_q_len": "待发送消息长度", "sess_discarded_md_msg_cnt": "会话已丢弃行情消息数", "sess_discarded_msg_cnt": "会话已丢弃消息数", "accu_discarded_md_msg_cnt": "累计丢弃行情消息数", "accu_discarded_msg_cnt": "累计丢弃消息数"},
         "windowTitle": "行情网关",
         "subtitle": "行情网关会话在线状态与行情消息丢弃统计（仅监控，不接入行情 API）",
         "recordLabel": "行情网关会话",

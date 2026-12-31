@@ -10,6 +10,7 @@
 
 #include <QJsonObject>
 #include <QList>
+#include <QMap>
 #include <QString>
 #include <QStringList>
 
@@ -29,6 +30,9 @@ struct RecordSchema {
     QString searchPlaceholder;    ///< 搜索框占位提示
     QStringList searchFields;     ///< 参与关键词搜索的字段；缺省为全部 string 字段
     QStringList filterFields;     ///< 工具栏下拉筛选字段（enum / optionstr）
+    QStringList tableOrder;       ///< 表格列顺序（与旧版 fields_for_table 对齐）；为空时按 fields 的 inTable 过滤
+    QStringList formOrder;        ///< 新建/编辑表单字段顺序（与旧版 fields_for_new / fields_for_update 对齐）
+    QMap<QString, QString> fieldLabels; ///< 字段显示名覆盖（key -> 名称），兼容旧版列名
     QList<Field> fields;
 
     static bool fromJson(const QJsonObject &json, RecordSchema *schema, QString *error = nullptr);

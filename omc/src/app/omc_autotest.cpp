@@ -8,6 +8,11 @@
 
 #include "app/omc_config.h"
 #include "app/omc_store.h"
+#include "rbac/rbac_change_preview.h"
+#include "rbac/rbac_permission_selector.h"
+#include "rbac/rbac_role_editor.h"
+#include "rbac/rbac_service.h"
+#include "rbac/rbac_user_role_editor.h"
 #include "view/login_window.h"
 #include "view/omc_dashboard.h"
 #include "view/omc_main_window.h"
@@ -22,6 +27,7 @@
 #include <QCoreApplication>
 #include <QDate>
 #include <QDir>
+#include <QMenu>
 #include <QFile>
 #include <QJsonArray>
 #include <QJsonObject>
@@ -50,14 +56,14 @@ int OmcApp::runAutoTest(const OmcConfig &config)
     OmcStore store(&config, tempDir.path(), true);
 
     // ------------------------------------------------------------------ 配置与示例数据
-    check(config.modules.size() == 21, QStringLiteral("配置加载 21 个业务模块"));
-    check(config.groups.size() == 6, QStringLiteral("配置加载 6 个菜单分组"));
+    check(config.modules.size() == 23, QStringLiteral("配置加载 23 个业务模块（22 个菜单模块 + 1 个隐藏子模块）"));
+    check(config.groups.size() == 8, QStringLiteral("配置加载 8 个菜单分组"));
     check(config.sites.size() >= 2, QStringLiteral("配置包含登录站点"));
     check(config.users.size() >= 2, QStringLiteral("配置包含管理员账号"));
-    check(config.permissions.value(QStringLiteral("adminuser_role")).size() == 27,
-          QStringLiteral("管理员角色权限清单 27 项"));
-    check(config.permissions.value(QStringLiteral("tradeuser_role")).size() == 27,
-          QStringLiteral("交易员角色权限清单 27 项"));
+    check(config.permissions.value(QStringLiteral("adminuser_role")).size() == 24,
+          QStringLiteral("管理员角色仅含 24 项管理权限"));
+    check(config.permissions.value(QStringLiteral("tradeuser_role")).size() == 3,
+          QStringLiteral("交易员角色仅含 3 项交易权限"));
     check(config.authenticate(QStringLiteral("admin"), QStringLiteral("admin123")) != nullptr,
           QStringLiteral("admin 账号认证成功"));
     check(config.authenticate(QStringLiteral("admin"), QStringLiteral("wrong")) == nullptr,
@@ -86,11 +92,18 @@ int OmcApp::runAutoTest(const OmcConfig &config)
               && orderDef->api.queryFields.contains(QStringLiteral("symbol")),
           QStringLiteral("委托模块配置日期范围与 account_no / symbol 查询字段"));
     const OmcModuleDef *traderDef = config.module(QStringLiteral("indi_trader"));
+    const OmcModuleDef *instTraderDef = config.module(QStringLiteral("inst_trader"));
     check(traderDef && traderDef->api.actions.contains(QStringLiteral("reset_password"))
-              && traderDef->api.actions.contains(QStringLiteral("nullify")),
-          QStringLiteral("个人交易员配置重置密码与作废动作"));
-    check(config.module(QStringLiteral("trader_migration")) == nullptr,
-          QStringLiteral("配置不包含已下线的用户信创迁移模块"));
+              && traderDef->api.actions.contains(QStringLiteral("roles"))
+              && !traderDef->canDelete && !traderDef->api.actions.contains(QStringLiteral("nullify")),
+          QStringLiteral("个人交易员配置重置密码与角色授权，不提供物理删除/单独作废"));
+    check(instTraderDef && !instTraderDef->canDelete
+              && !instTraderDef->api.actions.contains(QStringLiteral("nullify")),
+          QStringLiteral("机构交易员不提供物理删除/单独作废，状态在编辑表单中调整"));
+    const OmcModuleDef *migrationDef = config.module(QStringLiteral("trader_migration"));
+    check(migrationDef && !migrationDef->canCreate && !migrationDef->canEdit && !migrationDef->canDelete
+              && migrationDef->api.listPath == QStringLiteral("/data/trader_migration"),
+          QStringLiteral("用户信创迁移模块为只读查询并映射 /data/trader_migration"));
 
     bool allSeeded = true;
     for (const OmcModuleDef &def : config.modules) {
@@ -102,9 +115,9 @@ int OmcApp::runAutoTest(const OmcConfig &config)
                                          .arg(def.key).arg(expected).arg(actual).arg(store.errorFor(def.key));
         }
     }
-    check(allSeeded, QStringLiteral("全部 21 个模块示例数据导入成功且数量一致"));
-    check(store.count(QStringLiteral("order")) == 398, QStringLiteral("委托示例数据 398 条"));
-    check(store.count(QStringLiteral("position")) == 23, QStringLiteral("持仓示例数据 23 条"));
+    check(allSeeded, QStringLiteral("全部 23 个模块示例数据导入成功且数量一致"));
+    check(store.count(QStringLiteral("order")) == 5305, QStringLiteral("委托示例数据 5305 条（含旧工程大样例）"));
+    check(store.count(QStringLiteral("position")) == 495, QStringLiteral("持仓示例数据 495 条（含旧工程大样例）"));
     check(store.count(QStringLiteral("signlog")) == 200, QStringLiteral("登录日志示例数据 200 条"));
 
     // ------------------------------------------------------------------ 表格模型显示规则
@@ -150,14 +163,12 @@ int OmcApp::runAutoTest(const OmcConfig &config)
     {
         LoginWindow login(&config);
         check(login.currentSiteIndex() >= 0, QStringLiteral("登录窗口默认选中站点"));
-        check(!login.attemptLogin(QStringLiteral("admin"), QStringLiteral("bad-password")),
-              QStringLiteral("登录窗口拒绝错误密码"));
-        check(login.attemptLogin(QStringLiteral("admin"), QStringLiteral("admin123")),
-              QStringLiteral("登录窗口接受正确账号密码"));
-        check(login.user().username == QStringLiteral("admin"), QStringLiteral("登录结果返回管理员账号"));
-        check(!login.site().ip.isEmpty(), QStringLiteral("登录结果返回接入站点"));
-        login.setOfflineMode(true);
-        check(login.isOffline(), QStringLiteral("登录窗口支持切换离线演示模式"));
+        bool hasOfflineSwitch = false;
+        for (const QLabel *label : login.findChildren<QLabel *>()) {
+            if (label->text().contains(QStringLiteral("离线演示")))
+                hasOfflineSwitch = true;
+        }
+        check(!hasOfflineSwitch, QStringLiteral("登录窗口不再提供离线演示入口"));
     }
 
     // ------------------------------------------------------------------ 主窗口与导航
@@ -285,15 +296,26 @@ int OmcApp::runAutoTest(const OmcConfig &config)
     OmcModulePage *acctPage = window.openModule(QStringLiteral("indi_acct"));
     if (acctPage) {
         acctPage->setConfirmationsEnabled(false);
-        const qint64 firstId = acctPage->viewModel()->recordIdAtRow(0);
-        acctPage->viewModel()->setCurrentRecord(firstId);
-        acctPage->runAction(QStringLiteral("nullify"));
-        const auto record = acctPage->viewModel()->recordById(firstId);
-        check(record && record->value(QStringLiteral("state")).toInt() == 0, QStringLiteral("作废个人资金账号"));
+        check(!acctPage->moduleDef()->canCreate && !acctPage->moduleDef()->canDelete
+                  && !acctPage->moduleDef()->actions.contains(QStringLiteral("nullify")),
+              QStringLiteral("个人资金账号无新建/删除/作废入口，仅支持编辑与导出"));
+        check(acctPage->visibleRowCount() == 6, QStringLiteral("个人资金账号页面显示 6 条记录"));
     }
 
-    check(window.openModule(QStringLiteral("trader_migration")) == nullptr,
-          QStringLiteral("已下线的信创迁移模块无法打开标签页"));
+    OmcModulePage *migrationPage = window.openModule(QStringLiteral("trader_migration"));
+    if (migrationPage) {
+        check(migrationPage->visibleRowCount() == 4, QStringLiteral("用户信创迁移页面显示 4 条记录"));
+        std::unique_ptr<QMenu> migrationMenu(migrationPage->buildContextMenu(nullptr));
+        QStringList migrationTexts;
+        for (QAction *action : migrationMenu->actions()) {
+            if (!action->isSeparator())
+                migrationTexts.append(action->text());
+        }
+        check(migrationTexts == QStringList({QStringLiteral("刷新表单")}),
+              QStringLiteral("用户信创迁移右键菜单仅保留刷新表单"));
+    } else {
+        check(false, QStringLiteral("用户信创迁移模块可打开标签页"));
+    }
 
     OmcModulePage *rolePage = window.openModule(QStringLiteral("adminuser_role"));
     if (rolePage) {
@@ -324,10 +346,61 @@ int OmcApp::runAutoTest(const OmcConfig &config)
               QStringLiteral("权限编号升序去重序列化"));
         const QList<OmcPermission> permissions = config.permissions.value(QStringLiteral("adminuser_role"));
         RolePermissionDialog dialog(QStringLiteral("运维管理员"), permissions, {10000, 10101, 10102});
-        check(dialog.permissionCount() == 27, QStringLiteral("权限弹窗加载 27 个权限项"));
+        check(dialog.permissionCount() == 24, QStringLiteral("权限弹窗加载 24 项管理权限"));
         check(dialog.selectedIds() == QList<int>({10000, 10101, 10102}), QStringLiteral("权限弹窗回填已选权限"));
         RolePermissionDialog emptyDialog(QStringLiteral("新角色"), permissions, {});
         check(emptyDialog.selectedIds().isEmpty(), QStringLiteral("权限弹窗未选权限时返回空列表"));
+        check(RolePermissionDialog::joinIds({102, 101, 102}) == Rbac::joinIds({102, 101, 102}),
+              QStringLiteral("兼容入口与 RBAC 服务共用编号序列化"));
+    }
+
+    // ------------------------------------------------------------------ 独立 RBAC UI 框架
+    {
+        Rbac::Service rbac(&config, &store);
+        check(rbac.permissions(QStringLiteral("adminuser_role")).size() == 24
+                  && rbac.permissions(QStringLiteral("tradeuser_role")).size() == 3,
+              QStringLiteral("RBAC 权限目录按角色类别隔离为管理权限 / 交易权限"));
+        const QList<Rbac::RoleOption> adminRoles = rbac.candidateRoles(QStringLiteral("adminuser_role"));
+        const QList<Rbac::RoleOption> traderRoles = rbac.candidateRoles(QStringLiteral("tradeuser_role"));
+        check(adminRoles.size() == 3 && traderRoles.size() == 2,
+              QStringLiteral("候选角色按管理员 / 交易员模块严格隔离"));
+        QString categoryError;
+        check(!rbac.validateCategoryPair(QStringLiteral("operator"),
+                                         QStringLiteral("tradeuser_role"), &categoryError)
+                  && !rbac.validateCategoryPair(QStringLiteral("indi_trader"),
+                                                QStringLiteral("adminuser_role"), &categoryError)
+                  && rbac.validateCategoryPair(QStringLiteral("operator"),
+                                               QStringLiteral("adminuser_role"), &categoryError)
+                  && rbac.validateCategoryPair(QStringLiteral("inst_trader"),
+                                               QStringLiteral("tradeuser_role"), &categoryError),
+              QStringLiteral("管理用户只可授管理员角色、交易用户只可授交易员角色"));
+        QString crossError;
+        check(!rbac.saveRolePermissions(QStringLiteral("adminuser_role"), 1, {10}, &crossError)
+                  && !rbac.saveRolePermissions(QStringLiteral("tradeuser_role"), 1, {10000}, &crossError),
+              QStringLiteral("管理角色拒绝交易权限、交易角色拒绝管理权限"));
+        const Rbac::ChangeSet change = Rbac::diff({10000}, {10000, 10100, 10106});
+        check(change.added == QList<int>({10100, 10106}) && change.removed.isEmpty(),
+              QStringLiteral("RBAC 变更集合计算准确"));
+        check(!change.highRiskNames(config.permissions.value(QStringLiteral("adminuser_role"))).isEmpty(),
+              QStringLiteral("高危权限被识别并纳入影响摘要"));
+
+        const OmcModuleDef *roleDef = config.module(QStringLiteral("adminuser_role"));
+        const OmcModuleDef *userDef = config.module(QStringLiteral("operator"));
+        QJsonObject roleRecord = store.records(QStringLiteral("adminuser_role")).first();
+        RbacRoleEditor roleEditor(roleDef, &config, &store, RbacRoleEditor::Mode::Edit, roleRecord);
+        roleEditor.setConfirmationsEnabled(false);
+        check(!roleEditor.selectedPermissionIds().isEmpty()
+                  && roleEditor.findChild<RbacPermissionSelector *>() != nullptr
+                  && roleEditor.findChild<RbacChangePreview *>() != nullptr,
+              QStringLiteral("角色编辑器同屏承载角色字段、权限选择器与变更预览"));
+
+        const OmcApiActionDef rolesAction = userDef->api.actions.value(QStringLiteral("roles"));
+        QJsonObject userRecord = store.records(QStringLiteral("operator")).first();
+        RbacUserRoleEditor userEditor(userDef, rolesAction, &config, &store, userRecord);
+        userEditor.setConfirmationsEnabled(false);
+        check(rolesAction.roleModule == QStringLiteral("adminuser_role")
+                  && userEditor.findChild<RbacChangePreview *>() != nullptr,
+              QStringLiteral("用户角色编辑器按用户类型隔离候选角色并预览变更"));
     }
 
     // ------------------------------------------------------------------ 导出 CSV 与分页 / 日期范围 / 条件查询
@@ -340,14 +413,14 @@ int OmcApp::runAutoTest(const OmcConfig &config)
         check(QApplication::activeModalWidget() == nullptr,
               QStringLiteral("只读模块双击 / 回车不弹出编辑表单"));
         check(orderPage->visibleRowCount() == 100, QStringLiteral("委托模块默认每页 100 条"));
-        check(orderPage->viewModel()->totalCount() == 398, QStringLiteral("委托模块服务端分页总数为 398"));
-        check(orderPage->pageCount() == 4, QStringLiteral("委托模块分页共 4 页"));
-        check(orderPage->statusText() == QStringLiteral("当前查询第 1-100 条，共 398 条（本页 100 条）"),
+        check(orderPage->viewModel()->totalCount() == 5305, QStringLiteral("委托模块服务端分页总数为 5305"));
+        check(orderPage->pageCount() == 54, QStringLiteral("委托模块分页共 54 页"));
+        check(orderPage->statusText() == QStringLiteral("当前查询第 1-100 条，共 5305 条（本页 100 条）"),
               QStringLiteral("分页状态文本显示当前区间与总数"));
-        orderPage->gotoPage(4);
-        check(orderPage->visibleRowCount() == 98, QStringLiteral("翻到第 4 页显示 98 条"));
-        check(orderPage->statusText() == QStringLiteral("当前查询第 301-398 条，共 398 条（本页 98 条）"),
-              QStringLiteral("末页状态文本显示 301-398 条"));
+        orderPage->gotoPage(54);
+        check(orderPage->visibleRowCount() == 5, QStringLiteral("翻到第 54 页显示 5 条"));
+        check(orderPage->statusText() == QStringLiteral("当前查询第 5301-5305 条，共 5305 条（本页 5 条）"),
+              QStringLiteral("末页状态文本显示 5301-5305 条"));
         orderPage->gotoPage(1);
 
         const QString csvPath = QDir(tempDir.path()).filePath(QStringLiteral("orders.csv"));
@@ -372,13 +445,13 @@ int OmcApp::runAutoTest(const OmcConfig &config)
                              .toString().startsWith(QStringLiteral("2025-08-20")),
               QStringLiteral("日期范围结果均落在指定日期"));
         orderPage->resetQuery();
-        check(orderPage->viewModel()->totalCount() == 398, QStringLiteral("重置日期范围恢复 398 条"));
+        check(orderPage->viewModel()->totalCount() == 5305, QStringLiteral("重置日期范围恢复 5305 条"));
 
         // 条件字段：证券代码过滤时一次返回全部匹配记录（不分页）
         orderPage->setFilterValue(QStringLiteral("symbol"), QStringLiteral("000001.SZ"));
         const int symbolColumn = orderPage->viewModel()->tableModel()->columnByKey(QStringLiteral("symbol"));
-        check(orderPage->visibleRowCount() == 187 && orderPage->viewModel()->totalCount() == 187,
-              QStringLiteral("按证券代码条件查询命中 187 条且不分页"));
+        check(orderPage->visibleRowCount() == 258 && orderPage->viewModel()->totalCount() == 258,
+              QStringLiteral("按证券代码条件查询命中 258 条且不分页"));
         check(orderPage->pageCount() == 1, QStringLiteral("带条件查询时仅 1 页"));
         check(symbolColumn >= 0
                   && orderPage->viewModel()->tableModel()->index(0, symbolColumn).data(Qt::DisplayRole).toString()
@@ -388,7 +461,7 @@ int OmcApp::runAutoTest(const OmcConfig &config)
 
         orderPage->setFilterValue(QStringLiteral("side"), 2);
         const int sellCount = orderPage->visibleRowCount();
-        check(sellCount == 99, QStringLiteral("按卖出方向筛选委托命中 99 条"));
+        check(sellCount == 169, QStringLiteral("按卖出方向筛选委托命中 169 条"));
         const QString filteredCsv = QDir(tempDir.path()).filePath(QStringLiteral("sell_orders.csv"));
         check(orderPage->exportCsv(filteredCsv), QStringLiteral("导出筛选后的委托记录"));
         QFile filteredFile(filteredCsv);

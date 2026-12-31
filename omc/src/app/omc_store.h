@@ -49,6 +49,8 @@ public:
     int count(const QString &moduleKey);
     /// 分页查询（工作台等只读展示优先使用，在线模式由接口 offset/limit 完成）
     RecordPage queryPage(const QString &moduleKey, const RecordQuery &query);
+    /// 分页查询并直接返回本次错误信息（避免读取到上一次调用残留的 errorFor）
+    RecordPage queryPage(const QString &moduleKey, const RecordQuery &query, QString *error);
     /// 读取全部记录（离线演示 / 兼容用途；在线模式会按接口上限一次拉取）
     QList<QJsonObject> records(const QString &moduleKey);
 

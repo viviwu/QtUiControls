@@ -114,7 +114,7 @@ bool RecordSchema::validate(QString *error) const
                 return fail(QStringLiteral("主键字段 %1 必须是 int 类型").arg(field.key));
         }
         if (field.isRequired && !field.isEditable && field.autoFill == AutoFill::None
-            && field.type != FieldType::Bool) {
+            && field.type != FieldType::Bool && field.type != FieldType::Enum) {
             return fail(QStringLiteral("只读字段 %1 不能设置为 required（自动字段由存储层维护）").arg(field.key));
         }
         if (!field.regexPattern.isEmpty()) {
@@ -127,21 +127,56 @@ bool RecordSchema::validate(QString *error) const
         if (field.tableStyle == TableStyle::Stars && field.type != FieldType::Double)
             return fail(QStringLiteral("字段 %1 的 tableStyle=stars 仅适用于 double 类型").arg(field.key));
         if (field.type == FieldType::Enum) {
-            if (field.options.isEmpty())
-                return fail(QStringLiteral("枚举字段 %1 必须配置非空的 options 字符串数组").arg(field.key));
+            if (field.enumOptions.isEmpty()) {
+                return fail(QStringLiteral("数字枚举字段 %1 必须配置非空的 options 数组（"
+                                           "[{\"value\": 0, \"label\": \"未知\"}, ...]）")
+                                .arg(field.key));
+            }
+            QSet<int> seenValues;
+            QSet<QString> seenLabels;
+            for (const EnumOption &option : field.enumOptions) {
+                if (option.label.trimmed().isEmpty())
+                    return fail(QStringLiteral("数字枚举字段 %1 的选项 %2 缺少 label").arg(field.key).arg(option.value));
+                if (seenValues.contains(option.value))
+                    return fail(QStringLiteral("数字枚举字段 %1 的 options 存在重复的 value：%2")
+                                    .arg(field.key)
+                                    .arg(option.value));
+                if (seenLabels.contains(option.label))
+                    return fail(QStringLiteral("数字枚举字段 %1 的 options 存在重复的 label：%2")
+                                    .arg(field.key, option.label));
+                seenValues.insert(option.value);
+                seenLabels.insert(option.label);
+            }
+            const bool hasDefault = field.defaultValue.isValid() && !field.defaultValue.isNull()
+                && !field.defaultValue.toString().trimmed().isEmpty();
+            int defaultValue = 0;
+            if (hasDefault && !field.enumValueFor(field.defaultValue, &defaultValue)) {
+                return fail(QStringLiteral("数字枚举字段 %1 的默认值「%2」不在 options 中")
+                                .arg(field.key, field.defaultValue.toString()));
+            }
+        } else if (!field.enumOptions.isEmpty()) {
+            return fail(QStringLiteral("字段 %1 只有 type=enum 才能配置枚举选项").arg(field.key));
+        }
+        if (field.type == FieldType::OptionStr) {
+            if (field.options.isEmpty()) {
+                return fail(QStringLiteral("字符串枚举字段 %1 必须配置非空的 options 字符串数组").arg(field.key));
+            }
             QSet<QString> seen;
             for (const QString &option : field.options) {
                 if (option.trimmed().isEmpty())
-                    return fail(QStringLiteral("枚举字段 %1 的 options 不能包含空选项").arg(field.key));
+                    return fail(QStringLiteral("字符串枚举字段 %1 的 options 不能包含空选项").arg(field.key));
                 if (seen.contains(option))
-                    return fail(QStringLiteral("枚举字段 %1 的 options 存在重复值：%2").arg(field.key, option));
+                    return fail(QStringLiteral("字符串枚举字段 %1 的 options 存在重复值：%2").arg(field.key, option));
                 seen.insert(option);
             }
             const QString defaultValue = field.defaultValue.isValid()
                 ? field.defaultValue.toString().trimmed()
                 : QString();
             if (!defaultValue.isEmpty() && !field.options.contains(defaultValue))
-                return fail(QStringLiteral("枚举字段 %1 的默认值「%2」不在 options 中").arg(field.key, defaultValue));
+                return fail(QStringLiteral("字符串枚举字段 %1 的默认值「%2」不在 options 中")
+                                .arg(field.key, defaultValue));
+        } else if (!field.options.isEmpty()) {
+            return fail(QStringLiteral("字段 %1 只有 type=optionstr 才能配置字符串候选词").arg(field.key));
         }
     }
 
@@ -198,7 +233,7 @@ QStringList RecordSchema::searchFieldKeys() const
         return searchFields;
     QStringList keys;
     for (const Field &item : fields) {
-        if (item.type == FieldType::String || item.type == FieldType::Enum)
+        if (item.type == FieldType::String || item.type == FieldType::OptionStr)
             keys.append(item.key);
     }
     return keys;

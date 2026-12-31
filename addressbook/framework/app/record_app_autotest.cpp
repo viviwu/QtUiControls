@@ -286,47 +286,84 @@ int RecordApp::runAutoTest(const RecordConfig &config)
           QStringLiteral("清空搜索后恢复全部记录（%1）").arg(table->model()->rowCount()));
     check(viewModel.currentId() > 0, QStringLiteral("清空搜索后自动选中第一条"));
 
-    // 7. 枚举字段：编辑弹窗中为下拉框，修改选项后保存生效
+    // 7. 枚举字段：数字枚举（显示 label / 存储 int）与字符串枚举（OptionStr，存储候选词）均为下拉框
     const Field *enumField = nullptr;
+    const Field *optionField = nullptr;
     for (const Field &field : schema.fields) {
-        if (field.type == FieldType::Enum && field.isEditable) {
+        if (!field.isEditable)
+            continue;
+        if (field.type == FieldType::Enum && !enumField)
             enumField = &field;
-            break;
-        }
+        if (field.type == FieldType::OptionStr && !optionField)
+            optionField = &field;
     }
-    if (enumField) {
-        const QString enumKey = enumField->key;
+    if (enumField || optionField) {
+        const QString enumKey = enumField ? enumField->key : QString();
+        const QString optionKey = optionField ? optionField->key : QString();
+        int chosenEnum = 0;
+        int initialEnum = 0;
         QString chosenOption;
+        QString initialOption;
         bool enumDialogChecked = false;
         QTimer::singleShot(0, &window, [&]() {
             RecordEditDialog *dialog = findOpenDialog(&window);
             if (!dialog)
                 return;
             RecordFormWidget *form = dialog->form();
-            auto *combo = qobject_cast<QComboBox *>(form->editor(enumKey));
-            check(combo != nullptr, QStringLiteral("枚举字段「%1」映射为下拉框").arg(enumField->name));
-            if (!combo)
-                return;
-            check(combo->count() == enumField->options.size() + 1,
-                  QStringLiteral("下拉框含占位项 + %1 个选项").arg(enumField->options.size()));
-            int next = combo->currentIndex() + 1;
-            if (next <= 0 || next >= combo->count())
-                next = 1;
-            combo->setCurrentIndex(next);
-            chosenOption = combo->currentData().toString();
-            spin(10);
             auto *saveButton = dialog->findChild<QPushButton *>(QStringLiteral("saveButton"));
-            check(saveButton && saveButton->isEnabled() && !chosenOption.isEmpty(),
-                  QStringLiteral("选择枚举选项「%1」后保存可用").arg(chosenOption));
-            saveButton->click();
+            if (enumField) {
+                auto *combo = qobject_cast<QComboBox *>(form->editor(enumKey));
+                check(combo != nullptr, QStringLiteral("数字枚举字段「%1」映射为下拉框").arg(enumField->name));
+                if (combo) {
+                    check(combo->count() == enumField->enumOptions.size(),
+                          QStringLiteral("数字枚举下拉框含 %1 个选项（无占位项）").arg(enumField->enumOptions.size()));
+                    check(enumField->hasEnumValue(combo->currentData().toInt()),
+                          QStringLiteral("数字枚举回填为合法枚举值 %1").arg(combo->currentData().toInt()));
+                    initialEnum = combo->currentData().toInt();
+                    int next = combo->currentIndex() + 1;
+                    if (next >= combo->count())
+                        next = 0;
+                    combo->setCurrentIndex(next);
+                    chosenEnum = combo->currentData().toInt();
+                }
+            }
+            if (optionField) {
+                auto *combo = qobject_cast<QComboBox *>(form->editor(optionKey));
+                check(combo != nullptr, QStringLiteral("字符串枚举字段「%1」映射为下拉框").arg(optionField->name));
+                if (combo) {
+                    check(combo->count() == optionField->options.size() + 1,
+                          QStringLiteral("字符串枚举下拉框含占位项 + %1 个候选词").arg(optionField->options.size()));
+                    initialOption = combo->currentData().toString();
+                    int next = combo->currentIndex() + 1;
+                    if (next <= 0 || next >= combo->count())
+                        next = 1;
+                    combo->setCurrentIndex(next);
+                    chosenOption = combo->currentData().toString();
+                }
+            }
+            spin(10);
+            const bool changed = (enumField && chosenEnum != initialEnum)
+                || (optionField && chosenOption != initialOption);
+            check(saveButton && saveButton->isEnabled() && changed,
+                  QStringLiteral("修改枚举选项后保存可用（enum=%1, optionstr=%2）")
+                      .arg(QString::number(chosenEnum), chosenOption));
+            if (saveButton)
+                saveButton->click();
             enumDialogChecked = true;
         });
         window.openEditDialog(firstId);
         spin(60);
         check(enumDialogChecked, QStringLiteral("枚举字段弹窗交互完成"));
         const std::optional<QJsonObject> afterEnum = repository->findById(firstId);
-        check(afterEnum && afterEnum->value(enumKey).toString() == chosenOption,
-              QStringLiteral("枚举值持久化：%1").arg(afterEnum ? afterEnum->value(enumKey).toString() : QString()));
+        if (enumField) {
+            check(afterEnum && afterEnum->value(enumKey).toInt() == chosenEnum,
+                  QStringLiteral("数字枚举持久化为整数：%1").arg(afterEnum ? afterEnum->value(enumKey).toInt() : -1));
+        }
+        if (optionField) {
+            check(afterEnum && afterEnum->value(optionKey).toString() == chosenOption,
+                  QStringLiteral("字符串枚举持久化为候选词：%1")
+                      .arg(afterEnum ? afterEnum->value(optionKey).toString() : QString()));
+        }
     } else {
         check(true, QStringLiteral("配置中无枚举字段，跳过枚举用例"));
     }

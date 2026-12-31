@@ -1,7 +1,8 @@
 [
   {
     "name": "林晓雯",
-    "gender": "女",
+    "gender": 2,
+    "source": "手动录入",
     "phone": "13800138001",
     "email": "lin.xiaowen@example.com",
     "company": "星海科技",
@@ -14,7 +15,8 @@
   },
   {
     "name": "陈志远",
-    "gender": "男",
+    "gender": 1,
+    "source": "名片扫描",
     "phone": "13900139002",
     "email": "chen.zhiyuan@example.com",
     "company": "云杉数据",
@@ -27,7 +29,8 @@
   },
   {
     "name": "苏婉清",
-    "gender": "女",
+    "gender": 2,
+    "source": "接口同步",
     "phone": "13600136003",
     "email": "su.wanqing@example.com",
     "company": "澄明咨询",
@@ -40,7 +43,8 @@
   },
   {
     "name": "周启明",
-    "gender": "男",
+    "gender": 1,
+    "source": "批量导入",
     "phone": "13700137004",
     "email": "zhou.qiming@example.com",
     "company": "恒岳制造",
@@ -53,7 +57,8 @@
   },
   {
     "name": "顾南乔",
-    "gender": "女",
+    "gender": 2,
+    "source": "名片扫描",
     "phone": "13500135005",
     "email": "gu.nanqiao@example.com",
     "company": "青禾创意",
@@ -66,7 +71,8 @@
   },
   {
     "name": "赵一鸣",
-    "gender": "男",
+    "gender": 1,
+    "source": "手动录入",
     "phone": "15800158006",
     "email": "zhao.yiming@example.com",
     "company": "拾光实验室",
@@ -79,7 +85,8 @@
   },
   {
     "name": "何静怡",
-    "gender": "女",
+    "gender": 2,
+    "source": "接口同步",
     "phone": "18600186007",
     "email": "he.jingyi@example.com",
     "company": "安诚会计师事务所",
@@ -92,7 +99,8 @@
   },
   {
     "name": "沈亦舟",
-    "gender": "男",
+    "gender": 1,
+    "source": "批量导入",
     "phone": "18800188008",
     "email": "shen.yizhou@example.com",
     "company": "云杉数据",
@@ -105,7 +113,8 @@
   },
   {
     "name": "唐可欣",
-    "gender": "女",
+    "gender": 2,
+    "source": "名片扫描",
     "phone": "13300133009",
     "email": "tang.kexin@example.com",
     "company": "星海科技",
@@ -118,7 +127,8 @@
   },
   {
     "name": "陆景行",
-    "gender": "男",
+    "gender": 1,
+    "source": "手动录入",
     "phone": "15000150010",
     "email": "lu.jingxing@example.com",
     "company": "君合律师事务所",

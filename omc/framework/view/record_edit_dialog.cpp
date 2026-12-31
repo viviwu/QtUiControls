@@ -28,7 +28,7 @@
 
 namespace {
 
-constexpr int kDialogWidth = 520;
+constexpr int kDialogWidth = 480;
 constexpr int kMaxFormHeight = 460;
 
 } // namespace
@@ -130,21 +130,18 @@ void RecordEditDialog::buildUi()
 
     m_deleteButton = new QPushButton(QStringLiteral("删除"), m_card);
     m_deleteButton->setObjectName(QStringLiteral("deleteButton"));
-    m_deleteButton->setFixedHeight(38);
     m_deleteButton->setMinimumWidth(68);
     m_deleteButton->setCursor(Qt::PointingHandCursor);
     m_deleteButton->setAutoDefault(false);
 
     m_cancelButton = new QPushButton(QStringLiteral("取消"), m_card);
     m_cancelButton->setObjectName(QStringLiteral("cancelButton"));
-    m_cancelButton->setFixedHeight(38);
     m_cancelButton->setMinimumWidth(78);
     m_cancelButton->setCursor(Qt::PointingHandCursor);
     m_cancelButton->setAutoDefault(false);
 
     m_saveButton = new QPushButton(QStringLiteral("保存"), m_card);
     m_saveButton->setObjectName(QStringLiteral("saveButton"));
-    m_saveButton->setFixedHeight(38);
     m_saveButton->setMinimumWidth(88);
     m_saveButton->setCursor(Qt::PointingHandCursor);
     m_saveButton->setDefault(true);

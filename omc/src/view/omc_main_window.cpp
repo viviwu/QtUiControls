@@ -10,8 +10,11 @@
 #include "qu_notice_dialog.h"
 #include "view/omc_dashboard.h"
 #include "view/omc_module_page.h"
+#include "view/omc_theme.h"
 
 #include <QCloseEvent>
+#include <QGuiApplication>
+#include <QMenu>
 #include <QFrame>
 #include <QHBoxLayout>
 #include <QIcon>
@@ -23,6 +26,7 @@
 #include <QScrollArea>
 #include <QStatusBar>
 #include <QStyle>
+#include <QStyleHints>
 #include <QTabBar>
 #include <QTabWidget>
 #include <QVBoxLayout>
@@ -37,8 +41,8 @@ QIcon makeNavIcon(const QString &glyph)
     QPainter painter(&pixmap);
     painter.setRenderHint(QPainter::Antialiasing, true);
     QLinearGradient gradient(0, 0, 26, 26);
-    gradient.setColorAt(0.0, QColor(QStringLiteral("#60A5FA")));
-    gradient.setColorAt(1.0, QColor(QStringLiteral("#2563EB")));
+    gradient.setColorAt(0.0, QColor(OmcTheme::color("brandGradientLight")));
+    gradient.setColorAt(1.0, QColor(OmcTheme::color("brand")));
     painter.setPen(Qt::NoPen);
     painter.setBrush(gradient);
     painter.drawRoundedRect(QRectF(1, 1, 24, 24), 7, 7);
@@ -58,7 +62,7 @@ QIcon makeSearchIcon()
     pixmap.setDevicePixelRatio(2.0);
     QPainter painter(&pixmap);
     painter.setRenderHint(QPainter::Antialiasing, true);
-    QPen pen(QColor(QStringLiteral("#98A2B3")), 1.6);
+    QPen pen(QColor(OmcTheme::color("textFaint")), 1.6);
     pen.setCapStyle(Qt::RoundCap);
     painter.setPen(pen);
     painter.setBrush(Qt::NoBrush);
@@ -141,10 +145,12 @@ void OmcMainWindow::buildSidebar(QWidget *parent, QHBoxLayout *rootLayout)
     auto *brandRow = new QHBoxLayout;
     brandRow->setContentsMargins(6, 0, 6, 0);
     brandRow->setSpacing(10);
-    auto *logo = new QLabel(QStringLiteral("O"), m_sidebar);
+    auto *logo = new QLabel(m_sidebar);
     logo->setObjectName(QStringLiteral("brandLogo"));
     logo->setFixedSize(40, 40);
     logo->setAlignment(Qt::AlignCenter);
+    logo->setPixmap(QPixmap(QStringLiteral(":/brand/csco-logo-mark.png"))
+                        .scaled(30, 30, Qt::KeepAspectRatio, Qt::SmoothTransformation));
     auto *brandColumn = new QVBoxLayout;
     brandColumn->setContentsMargins(0, 0, 0, 0);
     brandColumn->setSpacing(0);
@@ -164,7 +170,6 @@ void OmcMainWindow::buildSidebar(QWidget *parent, QHBoxLayout *rootLayout)
     m_navSearch->setPlaceholderText(QStringLiteral("搜索功能模块…"));
     m_navSearch->setClearButtonEnabled(true);
     m_navSearch->addAction(makeSearchIcon(), QLineEdit::LeadingPosition);
-    m_navSearch->setFixedHeight(34);
     connect(m_navSearch, &QLineEdit::textChanged, this, [this](const QString &) { applyNavFilter(); });
     sidebarLayout->addWidget(m_navSearch);
 
@@ -194,7 +199,6 @@ void OmcMainWindow::buildSidebar(QWidget *parent, QHBoxLayout *rootLayout)
             button->setObjectName(QStringLiteral("navItem"));
             button->setIcon(makeNavIcon(def->icon));
             button->setIconSize(QSize(24, 24));
-            button->setFixedHeight(38);
             button->setCursor(Qt::PointingHandCursor);
             button->setProperty("active", false);
             button->setToolTip(QStringLiteral("%1 · %2").arg(group.name, def->schema.subtitle));
@@ -223,32 +227,64 @@ void OmcMainWindow::buildTopBar(QWidget *parent, QVBoxLayout *layout)
     topBar->setFixedHeight(54);
     auto *topLayout = new QHBoxLayout(topBar);
     topLayout->setContentsMargins(22, 0, 18, 0);
-    topLayout->setSpacing(10);
+    topLayout->setSpacing(8);
 
     m_crumbLabel = new QLabel(QStringLiteral("工作台"), topBar);
     m_crumbLabel->setObjectName(QStringLiteral("crumbLabel"));
-    topLayout->addWidget(m_crumbLabel);
+    topLayout->addWidget(m_crumbLabel, 0, Qt::AlignVCenter);
     topLayout->addStretch(1);
 
     const bool online = m_store && m_store->isOnline();
-    m_siteChip = new QLabel(online ? QStringLiteral("● 已连接 · %1").arg(m_config->siteLabel(m_site))
-                                   : QStringLiteral("● 离线演示 · 本地数据"),
-                            topBar);
+#ifdef FAKE_DATA_MODE
+    const bool fakeData = online;
+#else
+    const bool fakeData = false;
+#endif
+    const QString siteChipText = fakeData
+        ? QStringLiteral("● 模拟数据 · 本地")
+        : (online ? QStringLiteral("● 已连接 · %1").arg(m_config->siteLabel(m_site))
+                  : QStringLiteral("● 离线演示 · 本地数据"));
+    m_siteChip = new QLabel(siteChipText, topBar);
     m_siteChip->setObjectName(QStringLiteral("siteChip"));
-    m_siteChip->setToolTip(online ? QStringLiteral("当前接入站点（接口地址 http://%1:9999）").arg(m_site.ip)
-                                  : QStringLiteral("离线演示模式：使用本地示例数据与演示账号"));
+    m_siteChip->setAlignment(Qt::AlignCenter);
+    m_siteChip->setToolTip(fakeData
+                               ? QStringLiteral("FAKE_DATA_MODE：由本地 RecordRepository 生成模拟接口响应")
+                               : (online ? QStringLiteral("当前接入站点（接口地址 http://%1:9999）").arg(m_site.ip)
+                                         : QStringLiteral("离线演示模式：使用本地示例数据与演示账号")));
     m_userChip = new QLabel(QStringLiteral("%1 · %2").arg(m_user.username, m_user.name), topBar);
     m_userChip->setObjectName(QStringLiteral("userChip"));
+    m_userChip->setAlignment(Qt::AlignCenter);
     m_userChip->setToolTip(QStringLiteral("当前登录账号：%1（%2）").arg(m_user.name, m_user.role));
+    auto *themeButton = new QPushButton(OmcTheme::themeButtonLabel(), topBar);
+    themeButton->setObjectName(QStringLiteral("themeButton"));
+    themeButton->setCursor(Qt::PointingHandCursor);
+    auto updateThemeTip = [themeButton]() {
+        themeButton->setText(OmcTheme::themeButtonLabel());
+        themeButton->setToolTip(QStringLiteral("界面配色：%1 · 当前生效 %2")
+                                    .arg(OmcTheme::themeButtonLabel(),
+                                         OmcTheme::isDark() ? QStringLiteral("时尚黑")
+                                                            : QStringLiteral("典雅白")));
+    };
+    updateThemeTip();
+    connect(themeButton, &QPushButton::clicked, this, [this, themeButton, updateThemeTip]() {
+        auto *menu = themeButton->findChild<QMenu *>(QStringLiteral("themeMenu"));
+        if (!menu)
+            menu = OmcTheme::createThemeMenu(themeButton, updateThemeTip);
+        menu->exec(themeButton->mapToGlobal(QPoint(0, themeButton->height() + 4)));
+    });
+    if (QStyleHints *hints = QGuiApplication::styleHints()) {
+        connect(hints, &QStyleHints::colorSchemeChanged, this,
+                [updateThemeTip](Qt::ColorScheme) { updateThemeTip(); });
+    }
     auto *logoutButton = new QPushButton(QStringLiteral("退出登录"), topBar);
     logoutButton->setObjectName(QStringLiteral("logoutButton"));
-    logoutButton->setFixedHeight(32);
     logoutButton->setCursor(Qt::PointingHandCursor);
     connect(logoutButton, &QPushButton::clicked, this, [this]() { emit logoutRequested(); });
 
-    topLayout->addWidget(m_siteChip);
-    topLayout->addWidget(m_userChip);
-    topLayout->addWidget(logoutButton);
+    topLayout->addWidget(m_siteChip, 0, Qt::AlignVCenter);
+    topLayout->addWidget(m_userChip, 0, Qt::AlignVCenter);
+    topLayout->addWidget(themeButton, 0, Qt::AlignVCenter);
+    topLayout->addWidget(logoutButton, 0, Qt::AlignVCenter);
     layout->addWidget(topBar);
 }
 
@@ -258,11 +294,19 @@ void OmcMainWindow::buildStatusBar()
     bar->setObjectName(QStringLiteral("omcStatusBar"));
     bar->setSizeGripEnabled(false);
     const bool online = m_store && m_store->isOnline();
-    const QString connectionText = online
+#ifdef FAKE_DATA_MODE
+    const bool fakeData = online;
+#else
+    const bool fakeData = false;
+#endif
+    const QString connectionText = fakeData
+        ? QStringLiteral("<span style=\"color:#F79009\">●</span>  模拟数据 · 本地响应 · %1")
+              .arg(m_config->appTitle)
+        : (online
         ? QStringLiteral("<span style=\"color:#12B76A\">●</span>  已连接 · %1 · %2")
               .arg(m_config->siteLabel(m_site), m_config->appTitle)
         : QStringLiteral("<span style=\"color:#F79009\">●</span>  离线演示 · 本地数据 · %1")
-              .arg(m_config->appTitle);
+              .arg(m_config->appTitle));
     auto *left = new QLabel(connectionText, bar);
     left->setObjectName(QStringLiteral("statusLeft"));
     left->setTextFormat(Qt::RichText);

@@ -83,6 +83,8 @@ QVariant RecordTableModel::rawValue(const Field &field, const QJsonValue &value)
     case FieldType::DateTime:
         return QDateTime::fromString(value.toString(), Qt::ISODate);
     case FieldType::Enum:
+        return value.toInt();
+    case FieldType::OptionStr:
         return value.toString();
     }
     return QVariant();
@@ -108,6 +110,8 @@ QString RecordTableModel::displayText(const Field &field, const QJsonValue &valu
         return dateTime.isValid() ? dateTime.toString(QStringLiteral("yyyy-MM-dd HH:mm")) : QString();
     }
     case FieldType::Enum:
+        return field.enumLabel(value.toInt());
+    case FieldType::OptionStr:
         return value.toString();
     }
     return QString();
@@ -129,6 +133,9 @@ QVariant RecordTableModel::sortValue(const Field &field, const QJsonValue &value
         // ISO 8601 字符串的字典序与时间先后一致
         return value.toString();
     case FieldType::Enum:
+        // 数字枚举按存储的数字排序（而不是按 label 文本）
+        return value.toInt();
+    case FieldType::OptionStr:
         return value.toString();
     }
     return QVariant();

@@ -47,10 +47,15 @@ RecordSchema taskSchema(bool withExtra = false)
         << Field::text(QStringLiteral("title"), QStringLiteral("标题")).required().placeholder(QStringLiteral("请输入标题"))
         << Field::text(QStringLiteral("phone"), QStringLiteral("电话"))
                .required().pattern(QStringLiteral("^[0-9+\\-\\s()]{5,20}$"), QStringLiteral("电话格式不正确"))
-        << Field::enumeration(QStringLiteral("status"), QStringLiteral("状态"),
-                              QStringList{QStringLiteral("todo"), QStringLiteral("doing"),
-                                          QStringLiteral("done")})
+        << Field::optionString(QStringLiteral("status"), QStringLiteral("状态"),
+                               QStringList{QStringLiteral("todo"), QStringLiteral("doing"),
+                                           QStringLiteral("done")})
                .withDefault(QStringLiteral("todo")).tableStyleAs(TableStyle::Badge).inTable(true)
+        << Field::enumeration(QStringLiteral("priority"), QStringLiteral("优先级"),
+                              QList<EnumOption>{{0, QStringLiteral("低")},
+                                                {1, QStringLiteral("中")},
+                                                {2, QStringLiteral("高")}})
+               .withDefault(1).tableStyleAs(TableStyle::Badge).inTable(true)
         << Field::decimal(QStringLiteral("score"), QStringLiteral("评分"))
                .range(0.0, 5.0).step(0.1).decimals(1).tableStyleAs(TableStyle::Stars).inTable(true)
         << Field::boolean(QStringLiteral("active"), QStringLiteral("启用"))
@@ -74,6 +79,7 @@ QJsonObject taskRecord(const QString &title, const QString &phone = QStringLiter
     record.insert(QStringLiteral("title"), title);
     record.insert(QStringLiteral("phone"), phone);
     record.insert(QStringLiteral("status"), QStringLiteral("doing"));
+    record.insert(QStringLiteral("priority"), 2);
     record.insert(QStringLiteral("score"), 4.56);
     record.insert(QStringLiteral("active"), QStringLiteral("yes"));
     record.insert(QStringLiteral("due"), QStringLiteral("2026-12-31"));
@@ -168,6 +174,65 @@ void TestRecordFramework::fieldJsonParsing()
     bad.insert(QStringLiteral("name"), QStringLiteral("无 key"));
     QVERIFY(!Field::fromJson(bad, &field, &error));
     QVERIFY(error.contains(QStringLiteral("key")));
+
+    // 数字枚举：options 为 {value, label} 数组
+    const QJsonObject enumJson = QJsonDocument::fromJson(R"JSON({
+        "key": "gender", "name": "性别", "type": "enum", "default": 1,
+        "options": [
+            {"value": 0, "label": "未知"},
+            {"value": 1, "label": "男"},
+            {"value": 2, "label": "女"}
+        ]
+    })JSON").object();
+    Field enumField;
+    QVERIFY2(Field::fromJson(enumJson, &enumField, &error), qPrintable(error));
+    QVERIFY(enumField.type == FieldType::Enum);
+    QCOMPARE(enumField.enumOptions.size(), 3);
+    QCOMPARE(enumField.enumOptions.at(1).value, 1);
+    QCOMPARE(enumField.enumOptions.at(1).label, QStringLiteral("男"));
+    QCOMPARE(enumField.enumFallbackValue(), 1);
+    QCOMPARE(enumField.enumLabel(2), QStringLiteral("女"));
+    QCOMPARE(enumField.enumOptionsText(), QStringLiteral("0=未知 / 1=男 / 2=女"));
+    QVERIFY(enumField.options.isEmpty());
+    QCOMPARE(fieldTypeName(enumField.type), QStringLiteral("enum"));
+
+    // 字符串枚举（OptionStr）：options 为字符串数组
+    const QJsonObject optionJson = QJsonDocument::fromJson(R"JSON({
+        "key": "counter", "name": "交易柜台类型", "type": "optionstr", "default": "KCBP",
+        "options": ["KCBP", "KDVIP", "ATP"]
+    })JSON").object();
+    Field optionField;
+    QVERIFY2(Field::fromJson(optionJson, &optionField, &error), qPrintable(error));
+    QVERIFY(optionField.type == FieldType::OptionStr);
+    QCOMPARE(optionField.options, (QStringList{QStringLiteral("KCBP"), QStringLiteral("KDVIP"), QStringLiteral("ATP")}));
+    QVERIFY(optionField.enumOptions.isEmpty());
+    QCOMPARE(optionField.optionFallback(), QStringLiteral("KCBP"));
+    QCOMPARE(fieldTypeName(optionField.type), QStringLiteral("optionstr"));
+
+    // 类型名大小写不敏感，并兼容 option_str / optionStr 等写法，解析结果统一为 OptionStr
+    for (const QString &alias : {QStringLiteral("optionstr"), QStringLiteral("optionStr"),
+                                 QStringLiteral("option_str"), QStringLiteral("OPTION_STR")}) {
+        QJsonObject aliasJson = optionJson;
+        aliasJson.insert(QStringLiteral("type"), alias);
+        Field aliasField;
+        QVERIFY2(Field::fromJson(aliasJson, &aliasField, &error), qPrintable(alias));
+        QVERIFY(aliasField.type == FieldType::OptionStr);
+    }
+
+    // 类型与 options 结构不匹配时直接报错
+    QJsonObject enumWithStrings = enumJson;
+    enumWithStrings.insert(QStringLiteral("options"), QJsonArray{QStringLiteral("男"), QStringLiteral("女")});
+    QVERIFY(!Field::fromJson(enumWithStrings, &field, &error));
+    QVERIFY(error.contains(QStringLiteral("options")));
+    QJsonObject optionWithObjects = optionJson;
+    optionWithObjects.insert(QStringLiteral("options"),
+                             QJsonArray{QJsonObject{{QStringLiteral("value"), 1}, {QStringLiteral("label"), QStringLiteral("男")}}});
+    QVERIFY(!Field::fromJson(optionWithObjects, &field, &error));
+    QVERIFY(error.contains(QStringLiteral("字符串数组")));
+    QJsonObject stringWithOptions = json;
+    stringWithOptions.insert(QStringLiteral("options"), QJsonArray{QStringLiteral("x")});
+    QVERIFY(!Field::fromJson(stringWithOptions, &field, &error));
+    QVERIFY(error.contains(QStringLiteral("options")));
 }
 
 void TestRecordFramework::schemaParsingAndValidation()
@@ -233,7 +298,7 @@ void TestRecordFramework::schemaParsingAndValidation()
     QVERIFY(!RecordSchema::fromJson(badName, &badSchema, &error));
     QVERIFY(error.contains(QStringLiteral("标识符")));
 
-    // 枚举字段：缺 options / 重复选项 / 默认值不在选项内
+    // 数字枚举（Enum）：缺 options / 结构错误 / 重复 value 或 label / 默认值不在选项内
     auto schemaWithField = [&](const QJsonObject &extraField, QString *failure) {
         QJsonObject extended = root;
         QJsonArray fields = root.value(QStringLiteral("fields")).toArray();
@@ -250,28 +315,80 @@ void TestRecordFramework::schemaParsingAndValidation()
     QVERIFY(!schemaWithField(noOptions, &error));
     QVERIFY(error.contains(QStringLiteral("options")));
 
-    QJsonObject duplicateOptions;
-    duplicateOptions.insert(QStringLiteral("key"), QStringLiteral("level"));
-    duplicateOptions.insert(QStringLiteral("type"), QStringLiteral("enum"));
-    duplicateOptions.insert(QStringLiteral("options"), QJsonArray{QStringLiteral("高"), QStringLiteral("高")});
-    QVERIFY(!schemaWithField(duplicateOptions, &error));
+    QJsonObject stringOptionsForEnum;
+    stringOptionsForEnum.insert(QStringLiteral("key"), QStringLiteral("level"));
+    stringOptionsForEnum.insert(QStringLiteral("type"), QStringLiteral("enum"));
+    stringOptionsForEnum.insert(QStringLiteral("options"), QJsonArray{QStringLiteral("高"), QStringLiteral("低")});
+    QVERIFY(!schemaWithField(stringOptionsForEnum, &error));
+    QVERIFY(error.contains(QStringLiteral("options")));
+
+    QJsonObject duplicateEnumValue;
+    duplicateEnumValue.insert(QStringLiteral("key"), QStringLiteral("level"));
+    duplicateEnumValue.insert(QStringLiteral("type"), QStringLiteral("enum"));
+    duplicateEnumValue.insert(QStringLiteral("options"), QJsonDocument::fromJson(R"JSON([
+        {"value": 0, "label": "高"}, {"value": 0, "label": "低"}
+    ])JSON").array());
+    QVERIFY(!schemaWithField(duplicateEnumValue, &error));
     QVERIFY(error.contains(QStringLiteral("重复")));
 
-    QJsonObject badDefault;
-    badDefault.insert(QStringLiteral("key"), QStringLiteral("level"));
-    badDefault.insert(QStringLiteral("type"), QStringLiteral("enum"));
-    badDefault.insert(QStringLiteral("options"), QJsonArray{QStringLiteral("高"), QStringLiteral("低")});
-    badDefault.insert(QStringLiteral("default"), QStringLiteral("中"));
-    QVERIFY(!schemaWithField(badDefault, &error));
+    QJsonObject duplicateEnumLabel;
+    duplicateEnumLabel.insert(QStringLiteral("key"), QStringLiteral("level"));
+    duplicateEnumLabel.insert(QStringLiteral("type"), QStringLiteral("enum"));
+    duplicateEnumLabel.insert(QStringLiteral("options"), QJsonDocument::fromJson(R"JSON([
+        {"value": 0, "label": "高"}, {"value": 1, "label": "高"}
+    ])JSON").array());
+    QVERIFY(!schemaWithField(duplicateEnumLabel, &error));
+    QVERIFY(error.contains(QStringLiteral("重复")));
+
+    QJsonObject badEnumDefault;
+    badEnumDefault.insert(QStringLiteral("key"), QStringLiteral("level"));
+    badEnumDefault.insert(QStringLiteral("type"), QStringLiteral("enum"));
+    badEnumDefault.insert(QStringLiteral("options"), QJsonDocument::fromJson(R"JSON([
+        {"value": 0, "label": "高"}, {"value": 1, "label": "低"}
+    ])JSON").array());
+    badEnumDefault.insert(QStringLiteral("default"), 9);
+    QVERIFY(!schemaWithField(badEnumDefault, &error));
     QVERIFY(error.contains(QStringLiteral("默认值")));
 
     QJsonObject goodEnum;
     goodEnum.insert(QStringLiteral("key"), QStringLiteral("level"));
     goodEnum.insert(QStringLiteral("name"), QStringLiteral("级别"));
     goodEnum.insert(QStringLiteral("type"), QStringLiteral("enum"));
-    goodEnum.insert(QStringLiteral("options"), QJsonArray{QStringLiteral("高"), QStringLiteral("低")});
-    goodEnum.insert(QStringLiteral("default"), QStringLiteral("低"));
+    goodEnum.insert(QStringLiteral("options"), QJsonDocument::fromJson(R"JSON([
+        {"value": 0, "label": "高"}, {"value": 1, "label": "低"}
+    ])JSON").array());
+    goodEnum.insert(QStringLiteral("default"), 1);
     QVERIFY2(schemaWithField(goodEnum, &error), qPrintable(error));
+
+    // 字符串枚举（OptionStr）：缺 options / 重复候选词 / 默认值不在候选词内
+    QJsonObject noOptionStrOptions;
+    noOptionStrOptions.insert(QStringLiteral("key"), QStringLiteral("level"));
+    noOptionStrOptions.insert(QStringLiteral("type"), QStringLiteral("optionstr"));
+    QVERIFY(!schemaWithField(noOptionStrOptions, &error));
+    QVERIFY(error.contains(QStringLiteral("options")));
+
+    QJsonObject duplicateOptions;
+    duplicateOptions.insert(QStringLiteral("key"), QStringLiteral("level"));
+    duplicateOptions.insert(QStringLiteral("type"), QStringLiteral("optionstr"));
+    duplicateOptions.insert(QStringLiteral("options"), QJsonArray{QStringLiteral("高"), QStringLiteral("高")});
+    QVERIFY(!schemaWithField(duplicateOptions, &error));
+    QVERIFY(error.contains(QStringLiteral("重复")));
+
+    QJsonObject badDefault;
+    badDefault.insert(QStringLiteral("key"), QStringLiteral("level"));
+    badDefault.insert(QStringLiteral("type"), QStringLiteral("optionstr"));
+    badDefault.insert(QStringLiteral("options"), QJsonArray{QStringLiteral("高"), QStringLiteral("低")});
+    badDefault.insert(QStringLiteral("default"), QStringLiteral("中"));
+    QVERIFY(!schemaWithField(badDefault, &error));
+    QVERIFY(error.contains(QStringLiteral("默认值")));
+
+    QJsonObject goodOptionStr;
+    goodOptionStr.insert(QStringLiteral("key"), QStringLiteral("level"));
+    goodOptionStr.insert(QStringLiteral("name"), QStringLiteral("级别"));
+    goodOptionStr.insert(QStringLiteral("type"), QStringLiteral("optionstr"));
+    goodOptionStr.insert(QStringLiteral("options"), QJsonArray{QStringLiteral("高"), QStringLiteral("低")});
+    goodOptionStr.insert(QStringLiteral("default"), QStringLiteral("低"));
+    QVERIFY2(schemaWithField(goodOptionStr, &error), qPrintable(error));
 }
 
 void TestRecordFramework::validatorRules()
@@ -315,9 +432,9 @@ void TestRecordFramework::validatorRules()
              QStringLiteral("2026-12-29T10:20:30"));
     QVERIFY(RecordValidator::normalizeValue(*created, QStringLiteral("bad")).toString().isEmpty());
 
-    // 枚举：合法值保留，空值回退默认值，未知值保留并由校验报错
+    // 字符串枚举（OptionStr）：合法候选词保留，空值回退默认值，未知值保留并由校验报错
     const Field *status = schema.field(QStringLiteral("status"));
-    QVERIFY(status && status->type == FieldType::Enum);
+    QVERIFY(status && status->type == FieldType::OptionStr);
     QCOMPARE(RecordValidator::normalizeValue(*status, QStringLiteral("doing")).toString(), QStringLiteral("doing"));
     QCOMPARE(RecordValidator::normalizeValue(*status, QString()).toString(), QStringLiteral("todo"));
     QCOMPARE(RecordValidator::normalizeValue(*status, QStringLiteral("bogus")).toString(), QStringLiteral("bogus"));
@@ -325,9 +442,26 @@ void TestRecordFramework::validatorRules()
     QVERIFY(!RecordValidator::validateField(*status, QStringLiteral("bogus"), &message));
     QVERIFY(message.contains(QStringLiteral("选项")));
 
+    // 数字枚举（Enum）：数字 / 数字字符串 / label 均映射为 int；空值回退默认值；非法值校验报错
+    const Field *priority = schema.field(QStringLiteral("priority"));
+    QVERIFY(priority && priority->type == FieldType::Enum);
+    QCOMPARE(RecordValidator::normalizeValue(*priority, 2).toInt(), 2);
+    QCOMPARE(RecordValidator::normalizeValue(*priority, QStringLiteral("0")).toInt(), 0);
+    QCOMPARE(RecordValidator::normalizeValue(*priority, QStringLiteral("高")).toInt(), 2);
+    QCOMPARE(RecordValidator::normalizeValue(*priority, QJsonValue()).toInt(), 1);
+    QCOMPARE(RecordValidator::normalizeValue(*priority, QString()).toInt(), 1);
+    QVERIFY(RecordValidator::validateField(*priority, 2, &message));
+    QVERIFY(RecordValidator::validateField(*priority, QStringLiteral("高"), &message));
+    QVERIFY(!RecordValidator::validateField(*priority, 9, &message));
+    QVERIFY(message.contains(QStringLiteral("选项")));
+    QVERIFY(message.contains(QStringLiteral("0=低")));
+    QVERIFY(!RecordValidator::validateField(*priority, QStringLiteral("bogus"), &message));
+    QVERIFY(message.contains(QStringLiteral("选项")));
+
     QJsonObject normalized = RecordValidator::normalizeRecord(schema, taskRecord(QStringLiteral(" 写文档 ")));
     QCOMPARE(normalized.value(QStringLiteral("title")).toString(), QStringLiteral("写文档"));
     QCOMPARE(normalized.value(QStringLiteral("status")).toString(), QStringLiteral("doing"));
+    QCOMPARE(normalized.value(QStringLiteral("priority")).toInt(), 2);
     QCOMPARE(normalized.value(QStringLiteral("score")).toDouble(), 4.6);
     QCOMPARE(normalized.value(QStringLiteral("active")).toBool(), true);
     QCOMPARE(normalized.value(QStringLiteral("extra")).toString(), QStringLiteral("默认值"));
@@ -381,15 +515,16 @@ void TestRecordFramework::formMappingAndRoundTrip()
     auto *extraEdit = qobject_cast<QLineEdit *>(form.editor(QStringLiteral("extra")));
     auto *scoreSpin = qobject_cast<QDoubleSpinBox *>(form.editor(QStringLiteral("score")));
     auto *statusCombo = qobject_cast<QComboBox *>(form.editor(QStringLiteral("status")));
+    auto *priorityCombo = qobject_cast<QComboBox *>(form.editor(QStringLiteral("priority")));
     auto *activeCheck = qobject_cast<QCheckBox *>(form.editor(QStringLiteral("active")));
     auto *dueEdit = qobject_cast<QDateEdit *>(form.editor(QStringLiteral("due")));
     auto *noteEdit = qobject_cast<QPlainTextEdit *>(form.editor(QStringLiteral("note")));
     auto *createdEdit = qobject_cast<QDateTimeEdit *>(form.editor(QStringLiteral("createdAt")));
     auto *updatedEdit = qobject_cast<QDateTimeEdit *>(form.editor(QStringLiteral("updatedAt")));
-    QVERIFY(idSpin && titleEdit && phoneEdit && extraEdit && scoreSpin && statusCombo && activeCheck && dueEdit
-            && noteEdit && createdEdit && updatedEdit);
+    QVERIFY(idSpin && titleEdit && phoneEdit && extraEdit && scoreSpin && statusCombo && priorityCombo
+            && activeCheck && dueEdit && noteEdit && createdEdit && updatedEdit);
 
-    // 枚举：占位项 + 三个选项，默认选中 default
+    // 字符串枚举（OptionStr）：占位项 + 三个候选词，默认选中 default
     QCOMPARE(statusCombo->count(), 4);
     QCOMPARE(statusCombo->itemData(0).toString(), QString());
     QCOMPARE(statusCombo->itemData(1).toString(), QStringLiteral("todo"));
@@ -397,6 +532,18 @@ void TestRecordFramework::formMappingAndRoundTrip()
     QCOMPARE(statusCombo->itemData(3).toString(), QStringLiteral("done"));
     QCOMPARE(statusCombo->currentData().toString(), QStringLiteral("todo"));
     QVERIFY(statusCombo->isEnabled());
+
+    // 数字枚举（Enum）：只含选项（无占位项），显示 label、data 为 int，默认选中 default 对应项
+    QCOMPARE(priorityCombo->count(), 3);
+    QCOMPARE(priorityCombo->itemText(0), QStringLiteral("低"));
+    QCOMPARE(priorityCombo->itemText(1), QStringLiteral("中"));
+    QCOMPARE(priorityCombo->itemText(2), QStringLiteral("高"));
+    QCOMPARE(priorityCombo->itemData(0).toInt(), 0);
+    QCOMPARE(priorityCombo->itemData(1).toInt(), 1);
+    QCOMPARE(priorityCombo->itemData(2).toInt(), 2);
+    QCOMPARE(priorityCombo->currentIndex(), 1);
+    QCOMPARE(priorityCombo->currentData().toInt(), 1);
+    QVERIFY(priorityCombo->isEnabled());
 
     // 可编辑 / 只读状态
     QVERIFY(idSpin->isReadOnly());
@@ -423,6 +570,7 @@ void TestRecordFramework::formMappingAndRoundTrip()
     QVERIFY(defaults.value(QStringLiteral("title")).toString().isEmpty());
     QCOMPARE(defaults.value(QStringLiteral("score")).toDouble(), 0.0);
     QCOMPARE(defaults.value(QStringLiteral("status")).toString(), QStringLiteral("todo"));
+    QCOMPARE(defaults.value(QStringLiteral("priority")).toInt(), 1);
     QCOMPARE(defaults.value(QStringLiteral("active")).toBool(), true);
     QVERIFY(defaults.value(QStringLiteral("due")).toString().isEmpty());
     QVERIFY(defaults.value(QStringLiteral("createdAt")).toString().isEmpty());
@@ -445,12 +593,14 @@ void TestRecordFramework::formMappingAndRoundTrip()
     QCOMPARE(out.value(QStringLiteral("extra")).toString(), QStringLiteral("扩展内容"));
     QCOMPARE(out.value(QStringLiteral("score")).toDouble(), 4.6);
     QCOMPARE(out.value(QStringLiteral("status")).toString(), QStringLiteral("doing"));
+    QCOMPARE(out.value(QStringLiteral("priority")).toInt(), 2);
     QCOMPARE(out.value(QStringLiteral("active")).toBool(), true);
     QCOMPARE(out.value(QStringLiteral("due")).toString(), QStringLiteral("2026-12-31"));
     QCOMPARE(out.value(QStringLiteral("note")).toString(), QStringLiteral("第一行, 含逗号\n第二行 \"引号\""));
     QCOMPARE(out.value(QStringLiteral("createdAt")).toString(), QStringLiteral("2026-12-29T10:00:00"));
     QCOMPARE(out.value(QStringLiteral("updatedAt")).toString(), QStringLiteral("2026-12-29T11:30:00"));
     QCOMPARE(statusCombo->currentData().toString(), QStringLiteral("doing"));
+    QCOMPARE(priorityCombo->currentData().toInt(), 2);
 
     // 用户编辑触发 valueChanged 并带出字段 key
     titleEdit->setText(QStringLiteral("新标题"));
@@ -467,6 +617,10 @@ void TestRecordFramework::formMappingAndRoundTrip()
     QCOMPARE(changedSpy.count(), 5);
     QCOMPARE(changedSpy.last().at(0).toString(), QStringLiteral("status"));
     QCOMPARE(form.values().value(QStringLiteral("status")).toString(), QStringLiteral("done"));
+    priorityCombo->setCurrentIndex(0);
+    QCOMPARE(changedSpy.count(), 6);
+    QCOMPARE(changedSpy.last().at(0).toString(), QStringLiteral("priority"));
+    QCOMPARE(form.values().value(QStringLiteral("priority")).toInt(), 0);
 
     form.resetToDefaults();
     const QJsonObject reset = form.values();
@@ -475,6 +629,8 @@ void TestRecordFramework::formMappingAndRoundTrip()
     QCOMPARE(reset.value(QStringLiteral("score")).toDouble(), 0.0);
     QCOMPARE(reset.value(QStringLiteral("status")).toString(), QStringLiteral("todo"));
     QCOMPARE(statusCombo->currentIndex(), 1);
+    QCOMPARE(reset.value(QStringLiteral("priority")).toInt(), 1);
+    QCOMPARE(priorityCombo->currentIndex(), 1);
     QCOMPARE(reset.value(QStringLiteral("active")).toBool(), true);
     QVERIFY(reset.value(QStringLiteral("due")).toString().isEmpty());
     QVERIFY(reset.value(QStringLiteral("createdAt")).toString().isEmpty());
@@ -562,6 +718,7 @@ void TestRecordFramework::repositoryCrud()
     QCOMPARE(first->value(QStringLiteral("active")).toBool(), true);
     QCOMPARE(first->value(QStringLiteral("due")).toString(), QStringLiteral("2026-12-31"));
     QCOMPARE(first->value(QStringLiteral("status")).toString(), QStringLiteral("doing"));
+    QCOMPARE(first->value(QStringLiteral("priority")).toInt(), 2);
     QCOMPARE(first->value(QStringLiteral("extra")).toString(), QStringLiteral("默认值"));
     const QString createdText = first->value(QStringLiteral("createdAt")).toString();
     QVERIFY(QDateTime::fromString(createdText, Qt::ISODate).isValid());
@@ -598,9 +755,16 @@ void TestRecordFramework::repositoryCrud()
     QVERIFY(error.contains(QStringLiteral("标题")));
     QCOMPARE(repo->count(&error), 2);
 
-    // 枚举校验：不在 options 内的值被拒绝
-    QJsonObject badEnum = taskRecord(QStringLiteral("枚举非法"));
-    badEnum.insert(QStringLiteral("status"), QStringLiteral("archived"));
+    // 字符串枚举校验：不在候选词内的值被拒绝
+    QJsonObject badOptionStr = taskRecord(QStringLiteral("枚举非法"));
+    badOptionStr.insert(QStringLiteral("status"), QStringLiteral("archived"));
+    QVERIFY(!repo->insert(badOptionStr, &error).has_value());
+    QVERIFY(error.contains(QStringLiteral("选项")));
+    QCOMPARE(repo->count(&error), 2);
+
+    // 数字枚举校验：不在 options 内的数字被拒绝（不会被静默改写为默认值）
+    QJsonObject badEnum = taskRecord(QStringLiteral("数字枚举非法"));
+    badEnum.insert(QStringLiteral("priority"), 99);
     QVERIFY(!repo->insert(badEnum, &error).has_value());
     QVERIFY(error.contains(QStringLiteral("选项")));
     QCOMPARE(repo->count(&error), 2);
@@ -641,6 +805,7 @@ void TestRecordFramework::repositoryCrud()
     QCOMPARE(reloaded->value(QStringLiteral("title")).toString(), QStringLiteral("写文档（修订）"));
     QCOMPARE(reloaded->value(QStringLiteral("extra")).toString(), QStringLiteral("已更新"));
     QCOMPARE(reloaded->value(QStringLiteral("status")).toString(), QStringLiteral("doing"));
+    QCOMPARE(reloaded->value(QStringLiteral("priority")).toInt(), 2);
     QCOMPARE(reloaded->value(QStringLiteral("note")).toString(), first->value(QStringLiteral("note")).toString());
     QCOMPARE(reloaded->value(QStringLiteral("createdAt")).toString(), createdText);
 
@@ -720,6 +885,7 @@ void TestRecordFramework::tableModelRolesAndSorting()
         schema, RecordValidator::normalizeRecord(schema, taskRecord(QStringLiteral("写文档"))), 1, now);
     QJsonObject secondInput = taskRecord(QStringLiteral("整理会议纪要"), QStringLiteral("13900139000"));
     secondInput.insert(QStringLiteral("score"), 5.0);
+    secondInput.insert(QStringLiteral("priority"), 0);
     secondInput.insert(QStringLiteral("active"), false);
     secondInput.insert(QStringLiteral("due"), QString());
     QJsonObject second = RecordLifecycle::prepareInsert(
@@ -737,11 +903,12 @@ void TestRecordFramework::tableModelRolesAndSorting()
     const int scoreCol = model.columnByKey(QStringLiteral("score"));
     const int activeCol = model.columnByKey(QStringLiteral("active"));
     const int statusCol = model.columnByKey(QStringLiteral("status"));
+    const int priorityCol = model.columnByKey(QStringLiteral("priority"));
     const int dueCol = model.columnByKey(QStringLiteral("due"));
     const int updatedCol = model.columnByKey(QStringLiteral("updatedAt"));
     const int noteCol = model.columnByKey(QStringLiteral("note"));
-    QVERIFY(idCol >= 0 && titleCol >= 0 && scoreCol >= 0 && activeCol >= 0 && statusCol >= 0 && dueCol >= 0
-            && updatedCol >= 0);
+    QVERIFY(idCol >= 0 && titleCol >= 0 && scoreCol >= 0 && activeCol >= 0 && statusCol >= 0
+            && priorityCol >= 0 && dueCol >= 0 && updatedCol >= 0);
     QCOMPARE(noteCol, -1); // 非表格字段
 
     QCOMPARE(model.headerData(idCol, Qt::Horizontal).toString(), QStringLiteral("编号"));
@@ -773,8 +940,19 @@ void TestRecordFramework::tableModelRolesAndSorting()
     QCOMPARE(model.data(statusIndex).toString(), QStringLiteral("doing"));
     QCOMPARE(model.data(statusIndex, RecordTableModel::RawValueRole).toString(), QStringLiteral("doing"));
     QCOMPARE(model.data(statusIndex, RecordTableModel::SortRole).toString(), QStringLiteral("doing"));
-    QCOMPARE(model.data(statusIndex, RecordTableModel::FieldTypeRole).toInt(), static_cast<int>(FieldType::Enum));
+    QCOMPARE(model.data(statusIndex, RecordTableModel::FieldTypeRole).toInt(),
+             static_cast<int>(FieldType::OptionStr));
     QVERIFY(model.data(statusIndex, Qt::TextAlignmentRole).toInt() & Qt::AlignHCenter);
+
+    // 数字枚举：DisplayRole 为 label，RawValueRole / SortRole 为存储的 int
+    const QModelIndex priorityIndex = model.index(0, priorityCol);
+    QCOMPARE(model.data(priorityIndex).toString(), QStringLiteral("高"));
+    QCOMPARE(model.data(priorityIndex, RecordTableModel::RawValueRole).toInt(), 2);
+    QCOMPARE(model.data(priorityIndex, RecordTableModel::SortRole).toInt(), 2);
+    QCOMPARE(model.data(priorityIndex, RecordTableModel::FieldTypeRole).toInt(),
+             static_cast<int>(FieldType::Enum));
+    QVERIFY(model.data(priorityIndex, Qt::TextAlignmentRole).toInt() & Qt::AlignHCenter);
+    QCOMPARE(model.data(model.index(1, priorityCol)).toString(), QStringLiteral("低"));
 
     QCOMPARE(model.data(model.index(0, dueCol)).toString(), QStringLiteral("2026-12-31"));
     QCOMPARE(model.data(model.index(0, dueCol), RecordTableModel::SortRole).toString(), QStringLiteral("2026-12-31"));
@@ -794,6 +972,9 @@ void TestRecordFramework::tableModelRolesAndSorting()
     proxy.sort(activeCol, Qt::DescendingOrder);
     QCOMPARE(proxy.data(proxy.index(0, activeCol), RecordTableModel::RawValueRole).toBool(), true);
     QCOMPARE(proxy.data(proxy.index(1, activeCol), RecordTableModel::RawValueRole).toBool(), false);
+    proxy.sort(priorityCol, Qt::DescendingOrder);
+    QCOMPARE(proxy.data(proxy.index(0, priorityCol), RecordTableModel::RawValueRole).toInt(), 2);
+    QCOMPARE(proxy.data(proxy.index(1, priorityCol), RecordTableModel::RawValueRole).toInt(), 0);
 }
 
 void TestRecordFramework::viewModelCrud()

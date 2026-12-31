@@ -98,9 +98,12 @@ bool OmcConfig::loadFromFile(const QString &path, OmcConfig *config, QString *er
         for (const QJsonValue &value : items) {
             const QJsonObject object = value.toObject();
             OmcPermission permission;
+            permission.id = object.value(QStringLiteral("id")).toInt();
             permission.category = object.value(QStringLiteral("category")).toString().trimmed();
             permission.name = object.value(QStringLiteral("name")).toString().trimmed();
+            permission.info = object.value(QStringLiteral("info")).toString().trimmed();
             permission.permissionId = object.value(QStringLiteral("permission_id")).toInt();
+            permission.state = object.value(QStringLiteral("state")).toInt(1);
             if (permission.permissionId > 0)
                 list.append(permission);
         }
@@ -128,14 +131,36 @@ bool OmcConfig::loadFromFile(const QString &path, OmcConfig *config, QString *er
         def.key = key;
         def.group = object.value(QStringLiteral("group")).toString().trimmed();
         def.icon = object.value(QStringLiteral("icon")).toString().trimmed();
+        def.rbacCategory = object.value(QStringLiteral("rbacCategory")).toString().trimmed();
         def.canCreate = object.value(QStringLiteral("canCreate")).toBool(true);
         def.canEdit = object.value(QStringLiteral("canEdit")).toBool(true);
         def.canDelete = object.value(QStringLiteral("canDelete")).toBool(true);
+        def.refreshLast = object.value(QStringLiteral("refreshLast")).toBool(false);
         const QJsonArray actions = object.value(QStringLiteral("actions")).toArray();
         for (const QJsonValue &action : actions) {
             const QString id = action.toString().trimmed();
             if (!id.isEmpty())
                 def.actions.append(id);
+        }
+
+        const QJsonObject childObject = object.value(QStringLiteral("child")).toObject();
+        if (!childObject.isEmpty()) {
+            def.child.module = childObject.value(QStringLiteral("module")).toString().trimmed();
+            def.child.foreignKey = childObject.value(QStringLiteral("foreignKey")).toString().trimmed();
+            def.child.countField = childObject.value(QStringLiteral("countField")).toString().trimmed();
+            def.child.label = childObject.value(QStringLiteral("label")).toString().trimmed();
+            const QJsonObject inheritObject = childObject.value(QStringLiteral("inherit")).toObject();
+            for (auto it = inheritObject.constBegin(); it != inheritObject.constEnd(); ++it) {
+                const QString parentKey = it.value().toString().trimmed();
+                if (!it.key().trimmed().isEmpty() && !parentKey.isEmpty())
+                    def.child.inherit.insert(it.key().trimmed(), parentKey);
+            }
+            const QJsonArray immutable = childObject.value(QStringLiteral("immutableInEdit")).toArray();
+            for (const QJsonValue &value : immutable) {
+                const QString key = value.toString().trimmed();
+                if (!key.isEmpty())
+                    def.child.immutableInEdit.append(key);
+            }
         }
 
         // 模块与 OMS HTTP 接口的映射
@@ -183,10 +208,77 @@ bool OmcConfig::loadFromFile(const QString &path, OmcConfig *config, QString *er
                 action.path = actionObject.value(QStringLiteral("path")).toString(api.listPath).trimmed();
                 action.specialUpdate = actionObject.value(QStringLiteral("specialUpdate")).toString().trimmed();
                 action.body = actionObject.value(QStringLiteral("body")).toObject();
+                action.roleModule = actionObject.value(QStringLiteral("roleModule")).toString().trimmed();
+                action.userKey = actionObject.value(QStringLiteral("userKey")).toString().trimmed();
+                action.queryUserKey = actionObject.value(QStringLiteral("queryUserKey")).toString().trimmed();
+                action.label = actionObject.value(QStringLiteral("label")).toString().trimmed();
+                const QJsonObject whenObject = actionObject.value(QStringLiteral("when")).toObject();
+                if (!whenObject.isEmpty()) {
+                    action.whenField = whenObject.value(QStringLiteral("field")).toString().trimmed();
+                    action.whenNegate = whenObject.value(QStringLiteral("negate")).toBool(false);
+                    const QJsonArray prefixes = whenObject.value(QStringLiteral("prefixes")).toArray();
+                    for (const QJsonValue &prefix : prefixes) {
+                        const QString text = prefix.toString();
+                        if (!text.isEmpty())
+                            action.whenPrefixes.append(text);
+                    }
+                }
                 if (!action.path.isEmpty())
                     api.actions.insert(it.key(), action);
             }
             def.api = api;
+        }
+
+        const QJsonArray links = object.value(QStringLiteral("links")).toArray();
+        for (const QJsonValue &value : links) {
+            const QJsonObject linkObject = value.toObject();
+            OmcLinkDef link;
+            link.id = linkObject.value(QStringLiteral("id")).toString().trimmed();
+            link.action = linkObject.value(QStringLiteral("action")).toString().trimmed();
+            link.module = linkObject.value(QStringLiteral("module")).toString().trimmed();
+            link.foreignKey = linkObject.value(QStringLiteral("foreignKey")).toString().trimmed();
+            link.parentField = linkObject.value(QStringLiteral("parentField")).toString().trimmed();
+            link.parentIdKey = linkObject.value(QStringLiteral("parentIdKey")).toString().trimmed();
+            link.countField = linkObject.value(QStringLiteral("countField")).toString().trimmed();
+            link.idField = linkObject.value(QStringLiteral("idField")).toString(QStringLiteral("id")).trimmed();
+            link.boundField = linkObject.value(QStringLiteral("boundField")).toString().trimmed();
+            const QJsonArray columns = linkObject.value(QStringLiteral("columns")).toArray();
+            for (const QJsonValue &column : columns) {
+                const QString key = column.toString().trimmed();
+                if (!key.isEmpty())
+                    link.columns.append(key);
+            }
+            const QJsonArray clearFields = linkObject.value(QStringLiteral("clearFields")).toArray();
+            for (const QJsonValue &field : clearFields) {
+                const QString key = field.toString().trimmed();
+                if (!key.isEmpty())
+                    link.clearFields.append(key);
+            }
+            const QJsonObject inheritObject = linkObject.value(QStringLiteral("inherit")).toObject();
+            for (auto it = inheritObject.constBegin(); it != inheritObject.constEnd(); ++it) {
+                const QString parentKey = it.value().toString().trimmed();
+                if (!it.key().trimmed().isEmpty() && !parentKey.isEmpty())
+                    link.inherit.insert(it.key().trimmed(), parentKey);
+            }
+            const QJsonArray immutable = linkObject.value(QStringLiteral("immutableInEdit")).toArray();
+            for (const QJsonValue &field : immutable) {
+                const QString key = field.toString().trimmed();
+                if (!key.isEmpty())
+                    link.immutableInEdit.append(key);
+            }
+            link.emptyHint = linkObject.value(QStringLiteral("emptyHint")).toString().trimmed();
+            link.title = linkObject.value(QStringLiteral("title")).toString().trimmed();
+            link.create = linkObject.value(QStringLiteral("create")).toBool(false);
+            link.bind = linkObject.value(QStringLiteral("bind")).toBool(false);
+            link.unbindOnly = linkObject.value(QStringLiteral("unbindOnly")).toBool(false);
+            link.queryPath = linkObject.value(QStringLiteral("queryPath")).toString().trimmed();
+            link.updatePath = linkObject.value(QStringLiteral("updatePath")).toString().trimmed();
+            link.updateSpecial = linkObject.value(QStringLiteral("updateSpecial")).toString().trimmed();
+            link.queryKey = linkObject.value(QStringLiteral("queryKey")).toString().trimmed();
+            link.updateKey = linkObject.value(QStringLiteral("updateKey")).toString().trimmed();
+            link.listKey = linkObject.value(QStringLiteral("listKey")).toString().trimmed();
+            if (!link.module.isEmpty() && (!link.action.isEmpty() || !link.countField.isEmpty()))
+                def.links.append(link);
         }
 
         QJsonObject schemaObject = object.value(QStringLiteral("schema")).toObject();
